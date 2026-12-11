@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import type { ZodError } from "zod";
 import type { Event } from "../generated/prisma/client";
-import { createEventBody, searchEventQuery } from "./events.schema";
-import { createEvent, listUpcomingEvents } from "./events.service";
+import { createEventBody, eventIdParams, searchEventQuery, updateEventBody } from "./events.schema";
+import { createEvent, listUpcomingEvents, updateEvent } from "./events.service";
 
 function toEventResource(event: Event) {
   return { ...event, ticketPrice: event.ticketPrice.toFixed(2) };
@@ -41,6 +41,23 @@ export async function create(request: Request, response: Response): Promise<void
   }
 
   response.status(201).json({ event: toEventResource(event) });
+}
+
+export async function update(request: Request, response: Response): Promise<void> {
+  const params = eventIdParams.safeParse(request.params);
+  if (!params.success) {
+    sendValidationError(response, params.error);
+    return;
+  }
+
+  const body = updateEventBody.safeParse(request.body ?? {});
+  if (!body.success) {
+    sendValidationError(response, body.error);
+    return;
+  }
+
+  const event = await updateEvent(params.data.id, body.data);
+  response.status(200).json({ event: toEventResource(event) });
 }
 
 export async function list(_request: Request, response: Response): Promise<void> {

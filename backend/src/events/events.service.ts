@@ -1,7 +1,7 @@
 import { prisma } from "../db/prisma";
 import { isUniqueConstraintViolation } from "../db/unique-constraint";
 import type { Prisma } from "../generated/prisma/client";
-import type { CreateEventInput, EventSearchFilters } from "./events.schema";
+import type { CreateEventInput, EventSearchFilters, UpdateEventInput } from "./events.schema";
 
 export async function createEvent(input: CreateEventInput) {
   try {
@@ -13,6 +13,10 @@ export async function createEvent(input: CreateEventInput) {
 
     throw error;
   }
+}
+
+export function updateEvent(id: string, input: UpdateEventInput) {
+  return prisma.event.update({ where: { id }, data: input });
 }
 
 function escapeLikePattern(value: string): string {

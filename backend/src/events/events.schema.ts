@@ -20,6 +20,11 @@ export const createEventBody = z.strictObject({
 
 export type CreateEventInput = z.infer<typeof createEventBody>;
 
+export const updateEventBody = createEventBody.omit({ availableSeats: true });
+export type UpdateEventInput = z.infer<typeof updateEventBody>;
+
+export const eventIdParams = z.object({ id: z.uuid() });
+
 export const searchEventQuery = z.strictObject({
   name: z.string().min(1).optional(),
   venue: z.string().min(1).optional(),
