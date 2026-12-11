@@ -205,16 +205,20 @@ Use database filtering; validate invalid and reversed ranges, return empty array
 
 Verification: five single-test RED/GREEN cycles and one already-passing combined-filter regression case. The feature-boundary run passed all 57 tests across 10 suites, and type checking passed.
 
+Vaishnav independently ran tests after Feature 6 and reported no conflicts with existing tests.
+
 ### Feature 7 — Update event (4 tests)
 
 PUT /api/events/:id — ADMIN only.
 
-- [ ] Update editable fields, preserve ID and inventory, retain own code.
-- [ ] Reject another event's code with 409.
-- [ ] Reject direct inventory overwrite.
-- [ ] Missing event returns 404.
+- [x] Update editable fields, preserve ID and inventory, retain own code.
+- [x] Reject another event's code with 409.
+- [x] Reject direct inventory overwrite.
+- [x] Missing event returns 404.
 
 Reuse create validation and admin middleware; preserve full-update contract.
+
+Verification: three single-test RED/GREEN cycles and one already-passing regression test for rejecting direct seat changes. The feature-boundary run passed 61 tests across 11 suites, and type checking passed.
 
 ### Feature 8 — Delete event (3 tests)
 
