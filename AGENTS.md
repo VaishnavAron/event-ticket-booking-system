@@ -15,8 +15,8 @@ Use the Incubyte assessment PDF as the source of truth. Read it in full before i
 1. Write a test before implementing each application behavior.
 2. Run the test and confirm it fails for the intended reason. A setup or compilation error does not establish RED for application behavior.
 3. During the initial cycles, stop after verifying RED and wait for the user's review before implementing the behavior.
-4. Make the smallest change that passes the test, then run the regression suite. During the initial cycles, stop again after verifying GREEN and wait for the user's review.
-5. Refactor only with green tests and rerun the regression suite after refactoring. Preserve the genuine sequence and never manufacture TDD history retrospectively.
+4. Make the smallest change that passes the test, then run the affected test suites. During the initial cycles, stop again after verifying GREEN and wait for the user's review.
+5. Refactor only with green tests and rerun the affected suites after refactoring. Preserve the genuine sequence and never manufacture TDD history retrospectively.
 6. Use a separate PostgreSQL test database. Never run destructive tests against development or production databases.
 7. Create commits only with the user's authorization.
 
@@ -40,13 +40,15 @@ Use the reduced test scope in the roadmap. Introduce exactly one new test case a
 For each cycle:
 
 1. Introduce one test case for the next behaviour.
-2. Run it and verify exactly one intended failure before committing RED. If it already passes, retain it as regression coverage and preserve the actual history.
+2. Run the new test and verify exactly one intended failure before committing RED. If it already passes, retain it as regression coverage and preserve the actual history.
 3. Commit the failing test with the expected behaviour, expected and actual results, and actual passing and failing test counts.
 4. Implement the minimum clean solution.
-5. Run the full regression suite and verify GREEN. Preserve existing test assertions.
+5. Run the affected test suites and verify GREEN. Preserve existing test assertions.
 6. Commit the implementation with its important decisions and actual regression results.
 7. Consider meaningful refactoring.
-8. Verify and commit meaningful refactoring separately. Describe the structural problem and improvement, confirm observable behaviour is preserved, and record the full regression results.
+8. Run the affected suites and commit meaningful refactoring separately. Describe the structural problem and improvement, confirm observable behaviour is preserved, and record the actual results.
+
+Run the full regression suite at every feature boundary and whenever a change affects shared middleware, authentication, database infrastructure, or multiple modules. Resolve any regression failures before proceeding. Keep command output to the relevant test summaries and diagnostics.
 
 Stop and ask for clarification if tests fail unexpectedly, infrastructure is broken, requirements are ambiguous, a significant architectural decision is required, or a security or data integrity concern is discovered.
 

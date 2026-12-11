@@ -91,10 +91,11 @@ Keep related code together. Extract shared utilities only when there is meaningf
 
 Work on one authorized feature at a time. Each unchecked scenario below is one proposed test case, not a batch. Introduce exactly one new test at a time (no parameterized batches). Multiple assertions may verify one coherent outcome.
 
-- RED: run the new test, verify exactly one intended failure, and commit the failing test. If it already passes, retain it as regression coverage; never manufacture a failure.
-- GREEN: implement the minimum clean change, run the full regression suite, and commit the passing state.
-- REFACTOR: consider after every GREEN; only refactor when beneficial, rerun regression and commit separately.
-- Keep reports concise: test outcomes, commit hashes, decisions and blockers. Verify trailers locally. No artificial cycle quotas.
+- RED: run the new test, verify exactly one intended failure, and commit the failing test. If it already passes, retain it as regression coverage without manufacturing a failure.
+- GREEN: implement the minimum clean change, run the affected test suites, and commit the passing state.
+- REFACTOR: consider after every GREEN. Refactor when beneficial, rerun the affected suites, and commit separately.
+- Run full regression at each feature boundary and whenever a change affects shared middleware, authentication, database infrastructure, or multiple modules. Resolve regression failures before proceeding.
+- Keep command output and reports concise. Record test outcomes, commit hashes, decisions and blockers. Verify commit messages and trailers locally.
 - Typecheck at feature boundaries; build and coverage at event-management and final milestones. Update checklist in a separate documentation commit and stop for user review.
 - Preserve every existing test and all mandatory functionality. Deferred scenarios are additional coverage, not permission to omit requirements. Align AGENTS.md with this workflow before continuing.
 
