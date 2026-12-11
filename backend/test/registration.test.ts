@@ -12,6 +12,7 @@ const prisma = new PrismaClient({
 const email = `registration-${randomUUID()}@example.com`;
 const emailWithoutPassword = `registration-${randomUUID()}@example.com`;
 const invalidEmail = `registration-${randomUUID()}.example.com`;
+const emailWithAdminRole = `registration-${randomUUID()}@example.com`;
 const password = "a-test-password";
 const invalidPasswordCases = [
   {
@@ -43,7 +44,11 @@ afterAll(async () => {
     if (testDatabaseVerified) {
       const passwordTestEmails = invalidPasswordCases.map((testCase) => testCase.email);
       await prisma.user.deleteMany({
-        where: { email: { in: [email, emailWithoutPassword, invalidEmail, ...passwordTestEmails] } },
+        where: {
+          email: {
+            in: [email, emailWithoutPassword, invalidEmail, emailWithAdminRole, ...passwordTestEmails],
+          },
+        },
       });
     }
   } finally {
@@ -81,4 +86,11 @@ test("returns 400 for an invalid email format", async () => {
 
 test.each(invalidPasswordCases)("returns 400 for a password $reason", async ({ email, password }) => {
   await request(app).post("/api/auth/register").send({ email, password }).expect(400);
+});
+
+test("returns 400 when registration requests the ADMIN role", async () => {
+  await request(app)
+    .post("/api/auth/register")
+    .send({ email: emailWithAdminRole, password, role: "ADMIN" })
+    .expect(400);
 });
