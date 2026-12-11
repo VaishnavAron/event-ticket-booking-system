@@ -135,3 +135,25 @@ test("rejects a started event without changing inventory or creating a booking",
   expect(stored.availableSeats).toBe(5);
   expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
 });
+
+test("concurrent bookings cannot oversell event inventory", async () => {
+  const firstUser = await addUser();
+  const secondUser = await addUser();
+  const event = await addEvent(5);
+
+  const responses = await Promise.all([
+    bookRequest(event.id, firstUser.token, 4),
+    bookRequest(event.id, secondUser.token, 4),
+  ]);
+
+  expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+  const winning = responses.find((response) => response.status === 201);
+  const rejected = responses.find((response) => response.status === 409);
+  expect(rejected?.body.error.code).toBe("INSUFFICIENT_SEATS");
+  const bookings = await prisma.booking.findMany({ where: { eventId: event.id } });
+  expect(bookings).toEqual([
+    expect.objectContaining({ id: winning?.body.booking.id, tickets: 4, status: "CONFIRMED" }),
+  ]);
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(stored.availableSeats).toBe(1);
+});
