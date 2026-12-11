@@ -54,3 +54,18 @@ export function bookTickets(eventId: string, userId: string, tickets: number) {
     return { status: "confirmed", booking, event } as const;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }
+
+export function listUserBookings(userId: string) {
+  return prisma.booking.findMany({
+    where: { userId },
+    select: {
+      id: true,
+      userId: true,
+      tickets: true,
+      totalPrice: true,
+      bookedAt: true,
+      status: true,
+      event: { select: { id: true, name: true, startsAt: true } },
+    },
+  });
+}

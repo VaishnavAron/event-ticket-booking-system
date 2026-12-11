@@ -1,9 +1,25 @@
 import type { Request, Response } from "express";
 import { eventIdParams } from "../events/events.schema";
+import type { Booking, Event } from "../generated/prisma/client";
 import { sendUnauthenticated, type AuthenticatedUser } from "../middleware/authenticate";
 import { sendValidationError } from "../middleware/validation-error";
 import { bookTicketsBody } from "./bookings.schema";
-import { bookTickets } from "./bookings.service";
+import { bookTickets, listUserBookings } from "./bookings.service";
+
+type PublicBookingFields = Pick<Booking, "id" | "userId" | "tickets" | "totalPrice" | "bookedAt" | "status">;
+type EventSummary = Pick<Event, "id" | "name" | "startsAt">;
+
+function toBookingResource(booking: PublicBookingFields, event: EventSummary) {
+  return {
+    id: booking.id,
+    userId: booking.userId,
+    event,
+    tickets: booking.tickets,
+    totalPrice: booking.totalPrice.toFixed(2),
+    bookedAt: booking.bookedAt,
+    status: booking.status,
+  };
+}
 
 export async function book(request: Request, response: Response): Promise<void> {
   const params = eventIdParams.safeParse(request.params);
@@ -47,15 +63,18 @@ export async function book(request: Request, response: Response): Promise<void> 
   }
 
   const { booking, event } = result;
-  response.status(201).json({
-    booking: {
-      id: booking.id,
-      userId: booking.userId,
-      event,
-      tickets: booking.tickets,
-      totalPrice: booking.totalPrice.toFixed(2),
-      bookedAt: booking.bookedAt,
-      status: booking.status,
-    },
+  response.status(201).json({ booking: toBookingResource(booking, event) });
+}
+
+export async function listMine(_request: Request, response: Response): Promise<void> {
+  const user: AuthenticatedUser | undefined = response.locals.user;
+  if (!user) {
+    sendUnauthenticated(response);
+    return;
+  }
+
+  const bookings = await listUserBookings(user.id);
+  response.status(200).json({
+    bookings: bookings.map((booking) => toBookingResource(booking, booking.event)),
   });
 }
