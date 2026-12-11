@@ -54,3 +54,9 @@ test("an administrator deletes an event and receives an empty 204 response", asy
   expect(response.text).toBe("");
   expect(await prisma.event.findUnique({ where: { id } })).toBeNull();
 });
+
+test("returns 404 when deleting an event that does not exist", async () => {
+  const response = await deleteRequest(randomUUID()).expect(404);
+
+  expect(response.body.error).toMatchObject({ code: "NOT_FOUND", details: [] });
+});
