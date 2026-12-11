@@ -1,0 +1,36 @@
+services:
+  postgres-dev:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tickets_dev
+      POSTGRES_USER: tickets_dev
+      POSTGRES_PASSWORD: ${POSTGRES_DEV_PASSWORD:?Copy backend/.env.example and set POSTGRES_DEV_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_DEV_PORT:-5432}:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tickets_dev", "-d", "tickets_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  postgres-test:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tickets_test
+      POSTGRES_USER: tickets_test
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Copy backend/.env.example and set POSTGRES_TEST_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_TEST_PORT:-5433}:5432"
+    volumes:
+      - postgres-test-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tickets_test", "-d", "tickets_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgres-dev-data:
+  postgres-test-data:
