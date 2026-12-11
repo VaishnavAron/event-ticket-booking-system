@@ -343,3 +343,16 @@ test("rejects cancellation after the event starts without changing the booking o
   const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
   expect(storedEvent.availableSeats).toBe(2);
 });
+
+test("rejects an already cancelled booking without restoring its seats again", async () => {
+  const owner = await addUser();
+  const event = await addEvent(5);
+  const booking = await addBooking(owner.id, event, new Date(), "CANCELLED", 3);
+
+  const response = await cancelRequest(booking.id, owner.token).expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "BOOKING_ALREADY_CANCELLED", details: [] });
+  expect(await prisma.booking.findUnique({ where: { id: booking.id } })).toEqual(booking);
+  const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(storedEvent.availableSeats).toBe(5);
+});
