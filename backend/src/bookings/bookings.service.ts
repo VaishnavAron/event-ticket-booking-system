@@ -121,6 +121,14 @@ export function cancelBooking(bookingId: string, userId: string) {
       RETURNING *
     `;
     if (!booking) {
+      const [cutoff] = await transaction.$queryRaw<{ started: boolean }[]>`
+        SELECT "startsAt" <= clock_timestamp() AS "started"
+        FROM "Event"
+        WHERE "id" = ${event.id}::uuid
+      `;
+      if (cutoff.started) {
+        return { status: "eventStarted" } as const;
+      }
       throw new Error("Unable to cancel this booking.");
     }
 

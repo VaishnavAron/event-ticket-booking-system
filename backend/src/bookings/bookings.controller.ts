@@ -107,5 +107,12 @@ export async function cancel(request: Request, response: Response): Promise<void
     return;
   }
 
+  if (result.status === "eventStarted") {
+    response.status(409).json({
+      error: { code: "EVENT_STARTED", message: "This event has already started.", details: [] },
+    });
+    return;
+  }
+
   response.status(200).json({ booking: toBookingResource(result.booking, result.event) });
 }
