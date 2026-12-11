@@ -11,6 +11,7 @@ const prisma = new PrismaClient({
 });
 const email = `registration-${randomUUID()}@example.com`;
 const emailWithoutPassword = `registration-${randomUUID()}@example.com`;
+const invalidEmail = `registration-${randomUUID()}.example.com`;
 const password = "a-test-password";
 let testDatabaseVerified = false;
 
@@ -29,7 +30,7 @@ afterAll(async () => {
   try {
     if (testDatabaseVerified) {
       await prisma.user.deleteMany({
-        where: { email: { in: [email, emailWithoutPassword] } },
+        where: { email: { in: [email, emailWithoutPassword, invalidEmail] } },
       });
     }
   } finally {
@@ -56,4 +57,11 @@ test.each([
   { field: "password", body: { email: emailWithoutPassword } },
 ])("returns 400 when $field is missing", async ({ body }) => {
   await request(app).post("/api/auth/register").send(body).expect(400);
+});
+
+test("returns 400 for an invalid email format", async () => {
+  await request(app)
+    .post("/api/auth/register")
+    .send({ email: invalidEmail, password })
+    .expect(400);
 });
