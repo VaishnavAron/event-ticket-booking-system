@@ -109,3 +109,18 @@ test("includes events at both date bounds and excludes events outside them", asy
     expect.objectContaining({ id: upper.id }),
   ]);
 });
+
+test("includes both price bounds at exact decimal precision", async () => {
+  const name = `Price range ${randomUUID()}`;
+  const minPrice = "9007199254740993.01";
+  const maxPrice = "9007199254740993.02";
+  await addEvent({ name, ticketPrice: "9007199254740993.00" });
+  const lower = await addEvent({ name, ticketPrice: minPrice });
+  const upper = await addEvent({ name, ticketPrice: maxPrice });
+  await addEvent({ name, ticketPrice: "9007199254740993.03" });
+
+  const response = await search({ name, minPrice, maxPrice }).expect(200);
+  const ids = response.body.events.map((event: { id: string }) => event.id).sort();
+
+  expect(ids).toEqual([lower.id, upper.id].sort());
+});
