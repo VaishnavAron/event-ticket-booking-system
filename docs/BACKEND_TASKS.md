@@ -87,18 +87,16 @@ Do not introduce repository interfaces or additional layers unless they solve a 
 
 Keep related code together. Extract shared utilities only when there is meaningful duplication.
 
-## 4. TDD execution workflow — deadline-focused
+## 4. Strict TDD workflow — deadline-focused
 
-Work on one authorized feature at a time. Each numbered test group below is a suggested small behaviour cycle, not a requirement for one commit per assertion. Group related input variants in parameterized tests; combine response and persistence assertions in the same test. Keep distinct business behaviours separate. Reuse existing middleware and fixtures. Do not remove existing tests or weaken the API contract.
+Work on one authorized feature at a time. Each unchecked scenario below is one proposed test case, not a batch. Introduce exactly one new test at a time (no parameterized batches). Multiple assertions may verify one coherent outcome.
 
-- RED: write meaningful tests first, run the focused tests, verify intended failure, and commit with actual expected/observed results and counts. If a test already passes, record it as regression coverage; never manufacture RED.
-- GREEN: implement the smallest clean solution, run the full regression suite and commit with actual results.
-- REFACTOR: consider after every GREEN and at the feature boundary; only change code when there is a concrete benefit, then rerun regression tests and commit separately.
-- Keep reports short: completed groups, RED/GREEN hashes and actual counts, important decisions, deferred tests and blockers. Verify full commit messages locally; do not repeat all messages in the report unless requested.
-- Run typecheck at feature boundaries; run build and coverage at the end of event management and final backend acceptance, or earlier if a change warrants it. Do not chase a coverage number.
-- Update checklist at feature boundaries in a separate documentation commit. Stop for user review before the next feature. Raise security, data integrity or contract ambiguities before proceeding.
-
-These are minimum meaningful automated scenarios, not an exhaustive suite. All contract behaviours still apply even when not individually tested. Do not silently mark deferred tests as completed.
+- RED: run the new test, verify exactly one intended failure, and commit the failing test. If it already passes, retain it as regression coverage; never manufacture a failure.
+- GREEN: implement the minimum clean change, run the full regression suite, and commit the passing state.
+- REFACTOR: consider after every GREEN; only refactor when beneficial, rerun regression and commit separately.
+- Keep reports concise: test outcomes, commit hashes, decisions and blockers. Verify trailers locally. No artificial cycle quotas.
+- Typecheck at feature boundaries; build and coverage at event-management and final milestones. Update checklist in a separate documentation commit and stop for user review.
+- Preserve every existing test and all mandatory functionality. Deferred scenarios are additional coverage, not permission to omit requirements. Align AGENTS.md with this workflow before continuing.
 
 ## 5. Feature checklist
 
@@ -168,94 +166,107 @@ Test middleware through an appropriate test route or the first real protected en
 
 User verification after Feature 3: Vaishnav independently ran `npm test -- --runInBand`; 39 tests passed across 7 suites in 16.119 seconds. This records test execution, not a completed source-code review.
 
-### Feature 4 — Create event
+### Feature 4 — Create event (completed, reported by Codex)
 
 POST /api/events — ADMIN only.
 
-- [x] Valid creation: 201, generated ID, all required fields persisted (including normalized unique code, decimal price and inventory).
-- [x] Invalid input: parameterize representative missing field, negative price and fractional/negative seats; verify 400.
-- [x] Duplicate normalized event code: 409.
-- [x] Real route access: missing token 401 and USER 403; ADMIN success covered above.
+- [x] Valid creation and persistence, including normalized code, decimal price and inventory.
+- [x] Invalid input validation.
+- [x] Duplicate normalized code returns 409.
+- [x] Real route access: missing token 401, USER 403.
 
-Introduce Event model and migration: id, eventCode, name, venue, category, startsAt, ticketPrice, availableSeats. Database unique constraint on eventCode; decimal money; zero price and zero seats valid. Preserve contract validation.
+Codex reported 48 passing tests across 8 suites, typecheck and Prisma validation passed, no pending test migrations. Four RED/GREEN groups were used (9200f3f/96e6259, f51a2c9/837cd30, 56609ae/50aece1, 997d4d2/c41d14a); refactor 538ab45 and docs 4881bec. Preserve history. User's independent 39-test baseline applies to Feature 3, not Feature 4.
 
-Verification: Codex ran all 48 tests across 8 suites. Creation tests cover a decimal price with inventory and a free event with zero seats. Type checking and Prisma validation passed, with no pending migrations in `tickets_test`. Build and coverage remain scheduled for the event-management boundary.
-
-### Feature 5 — List upcoming events
+### Feature 5 — List upcoming events (3 tests)
 
 GET /api/events — authenticated.
 
-- [ ] One fixture-based test checks upcoming only, chronological ordering, required fields and visibility of sold-out upcoming events.
+- [ ] Return upcoming events with required fields, including sold-out events.
+- [ ] Exclude past events.
+- [ ] Order by start time.
 
-Return empty array when no matches; apply authentication middleware.
+Return empty array when no matches; reuse authentication.
 
-### Feature 6 — Search events
+### Feature 6 — Search events (6 tests)
 
 GET /api/events/search — authenticated.
 
-- [ ] Parameterized search tests cover name, venue, category, date range and price range using discriminating fixtures; verify case matching and inclusive bounds in these cases.
+- [ ] Name substring filter, case insensitive.
+- [ ] Venue substring filter, case insensitive.
+- [ ] Category exact filter, case insensitive.
+- [ ] Date range with inclusive bounds.
+- [ ] Price range with inclusive bounds.
 - [ ] Combined filters use AND, exclude past events and return ordered results.
-- [ ] Representative invalid/reversed range returns 400.
 
-Use database filtering. Preserve all query parameters, matching rules and empty-result behaviour in API_CONTRACT.md.
+Use database filtering; validate invalid and reversed ranges, return empty array for no matches. Preserve all contract parameters.
 
-### Feature 7 — Update event
+### Feature 7 — Update event (4 tests)
 
 PUT /api/events/:id — ADMIN only.
 
-- [ ] Successful update persists editable values while preserving ID and inventory; retaining own code is allowed.
-- [ ] Duplicate code belonging to another event returns 409.
-- [ ] Invalid update (including direct inventory overwrite) rejected; missing event returns 404 (may share parameterized group).
+- [ ] Update editable fields, preserve ID and inventory, retain own code.
+- [ ] Reject another event's code with 409.
+- [ ] Reject direct inventory overwrite.
+- [ ] Missing event returns 404.
 
-Reuse create validation and admin middleware. Follow full-update contract.
+Reuse create validation and admin middleware; preserve full-update contract.
 
-### Feature 8 — Delete event
+### Feature 8 — Delete event (3 tests)
 
 DELETE /api/events/:id — ADMIN only.
 
-- [ ] Delete an event without bookings: 204 and record removed; missing event returns 404.
-- [ ] Once Booking exists, verify deletion with booking history returns 409 if the proposed contract restriction is approved.
+- [ ] Delete event without bookings: 204 and record removed.
+- [ ] Missing event returns 404.
+- [ ] Once Booking exists, reject deletion with booking history with 409 if approved.
 
-The history restriction is a contract proposal, not explicit PDF wording. Obtain user approval before implementing that policy; preserve booking history and foreign-key integrity.
+History restriction is a contract proposal, not explicit PDF wording. Obtain user approval; preserve booking history and foreign-key integrity.
 
-### Feature 9 — Add seats
+### Feature 9 — Add seats (3 tests)
 
 POST /api/events/:id/add-seats — ADMIN only.
 
 - [ ] Valid increment returns and persists updated inventory.
-- [ ] Representative invalid quantities (zero, negative, fractional) return 400 without inventory mutation; missing event returns 404.
+- [ ] Reject negative quantity without mutation.
+- [ ] Missing event returns 404.
 
-Use atomic database increments. Validate all contract inputs, including missing and nonnumeric values. Dedicated concurrent increment test deferred; do not use read-modify-write.
+Validate all positive integer requirements, including zero, fractional, missing and nonnumeric values. Use atomic database increments.
 
-### Feature 10 — Book tickets
+### Feature 10 — Book tickets (6 tests)
 
 POST /api/events/:id/book — authenticated.
 
-- [ ] Successful booking, including exactly remaining seats: verify inventory, persistent user/event association, quantity, decimal historical total, timestamp and CONFIRMED status.
-- [ ] Invalid quantities (zero, negative, fractional) rejected without inventory or booking changes.
-- [ ] Insufficient seats (including sold out) and past event rejected without mutation; missing event returns 404.
-- [ ] Concurrent requests cannot oversell; assert final inventory and successful booking records.
-- [ ] Simulated booking-write failure rolls back inventory change.
+- [ ] Successful booking of exactly remaining seats: verify inventory, persistent user/event association, quantity, decimal historical total, timestamp and CONFIRMED status.
+- [ ] Reject zero quantity without mutation.
+- [ ] Reject insufficient seats without mutation.
+- [ ] Reject past event without mutation.
+- [ ] Concurrent requests cannot oversell; assert final inventory and booking records.
+- [ ] Booking-write failure rolls back inventory change.
 
-Introduce Booking model and migration: id, userId, eventId, tickets, totalPrice, bookedAt, status (CONFIRMED/CANCELLED). Use foreign keys, decimal money and appropriate constraints. Booking creation and inventory reduction must be atomic. Explain concurrency-safe update/locking strategy before implementation; an unprotected read then write is insufficient. Preserve historical total after price changes (verify in Feature 11). Validate missing/nonnumeric inputs too.
+Introduce Booking model and migration: id, userId, eventId, tickets, totalPrice, bookedAt, status (CONFIRMED/CANCELLED). Use foreign keys, decimal money and appropriate constraints. Validate positive integer quantities (including negative, fractional, missing and nonnumeric), sold-out and missing event (404). Booking creation and inventory reduction must be atomic. Explain concurrency-safe update/locking strategy before implementation; unprotected read then write is insufficient. Preserve historical total after price changes.
 
-### Feature 11 — My bookings
+### Feature 11 — My bookings (3 tests)
 
 GET /api/bookings/me — authenticated.
 
-- [ ] One multi-user fixture test verifies ownership isolation, confirmed/cancelled records, event summary, quantity, historical total after price change, timestamp, status and newest-first ordering.
+- [ ] Return own confirmed/cancelled bookings with event summary, quantity, historical total after price change, timestamp and status.
+- [ ] Exclude other users' bookings.
+- [ ] Order newest first.
 
-Return empty array for users without bookings. Never trust client-supplied user ID. If cancelled fixtures need direct database setup, use isolated test fixtures.
+Return empty array for users without bookings; never trust client-supplied user ID.
 
-### Feature 12 — Cancel booking
+### Feature 12 — Cancel booking (5 tests)
 
 POST /api/bookings/:id/cancel — authenticated owner only.
 
-- [ ] Owner cancels before event starts: CANCELLED status, exact seat restoration and preserved history/total.
-- [ ] Non-owner (including ADMIN), past event and already cancelled booking rejected without mutation; missing booking returns 404.
-- [ ] Concurrent cancellation cannot restore seats twice; assert final status and inventory.
+- [ ] Owner cancels before start: CANCELLED, exact seat restoration, preserved history/total.
+- [ ] Non-owner rejected without mutation (including ADMIN by same ownership rule).
+- [ ] Past event rejected without mutation.
+- [ ] Already cancelled booking rejected without mutation.
+- [ ] Concurrent cancellation cannot restore seats twice.
 
-Status update and inventory restoration must be atomic. Explain duplicate-restoration prevention before implementation.
+Missing booking returns 404. Status update and inventory restoration must be atomic. Explain duplicate-restoration prevention before implementation.
+
+Planned remaining scenarios: 33 (including the conditional deletion-history test). Actual RED/GREEN count depends on which tests already pass; add a test if a discovered defect or required behaviour warrants it. Do not manufacture failures or omit required behaviour to meet this estimate.
 
 ## 6. Cross-cutting requirements
 
