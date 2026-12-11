@@ -13,3 +13,7 @@ export async function createEvent(input: CreateEventInput) {
     throw error;
   }
 }
+
+export function listEvents() {
+  return prisma.event.findMany();
+}

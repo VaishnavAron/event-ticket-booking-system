@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { createEventBody } from "./events.schema";
-import { createEvent } from "./events.service";
+import { createEvent, listEvents } from "./events.service";
 
 export async function create(request: Request, response: Response): Promise<void> {
   const result = createEventBody.safeParse(request.body ?? {});
@@ -32,5 +32,12 @@ export async function create(request: Request, response: Response): Promise<void
 
   response.status(201).json({
     event: { ...event, ticketPrice: event.ticketPrice.toFixed(2) },
+  });
+}
+
+export async function list(_request: Request, response: Response): Promise<void> {
+  const events = await listEvents();
+  response.status(200).json({
+    events: events.map((event) => ({ ...event, ticketPrice: event.ticketPrice.toFixed(2) })),
   });
 }
