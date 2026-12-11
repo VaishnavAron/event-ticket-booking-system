@@ -1,0 +1,78 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import request from "supertest";
+import { app } from "../src/app";
+import { issueAccessToken } from "../src/auth/access-token";
+import { prisma } from "../src/db/prisma";
+
+const fixtureIds: string[] = [];
+const editableFields = {
+  name: "Updated show",
+  venue: "New hall",
+  category: "theatre",
+  startsAt: "2027-06-01T19:30:00+05:30",
+  ticketPrice: "1250.05",
+};
+let adminToken: string;
+let testDatabaseVerified = false;
+
+beforeAll(async () => {
+  const identity = await prisma.$queryRaw`
+    SELECT current_database() AS database, current_user AS username
+  `;
+  expect(identity).toEqual([{ database: "tickets_test", username: "tickets_test" }]);
+  testDatabaseVerified = true;
+
+  process.env.JWT_SECRET = randomBytes(32).toString("hex");
+  adminToken = issueAccessToken(randomUUID(), "ADMIN");
+});
+
+afterAll(async () => {
+  try {
+    if (testDatabaseVerified && fixtureIds.length > 0) {
+      await prisma.event.deleteMany({ where: { id: { in: fixtureIds } } });
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+});
+
+async function addEvent() {
+  const id = randomUUID();
+  fixtureIds.push(id);
+  return prisma.event.create({
+    data: {
+      id,
+      eventCode: `UPDATE-${randomUUID().toUpperCase()}`,
+      name: "Original show",
+      venue: "Original hall",
+      category: "concert",
+      startsAt: new Date("2027-05-01T13:00:00.000Z"),
+      ticketPrice: "700.00",
+      availableSeats: 23,
+    },
+  });
+}
+
+function updateRequest(id: string) {
+  return request(app).put(`/api/events/${id}`).set("Authorization", `Bearer ${adminToken}`);
+}
+
+test("updates editable fields while retaining the event ID, code and inventory", async () => {
+  const original = await addEvent();
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: `  ${original.eventCode.toLowerCase()}  ` })
+    .expect(200);
+
+  const expected = {
+    ...editableFields,
+    id: original.id,
+    eventCode: original.eventCode,
+    startsAt: "2027-06-01T14:00:00.000Z",
+    availableSeats: original.availableSeats,
+  };
+  expect(response.body).toEqual({ event: expected });
+
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect({ ...stored, startsAt: stored.startsAt.toISOString(), ticketPrice: stored.ticketPrice.toFixed(2) })
+    .toEqual(expected);
+});
