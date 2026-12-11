@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { registerUser } from "./auth.service";
+import { loginUser, registerUser } from "./auth.service";
 
 const registrationBody = z.strictObject({
   email: z
@@ -51,4 +51,22 @@ export async function register(request: Request, response: Response): Promise<vo
   }
 
   response.status(201).json({ user });
+}
+
+export async function login(request: Request, response: Response): Promise<void> {
+  const { email, password }: { email: string; password: string } = request.body;
+  const result = await loginUser(email, password);
+
+  if (result === null) {
+    response.status(401).json({
+      error: {
+        code: "INVALID_CREDENTIALS",
+        message: "Invalid email or password.",
+        details: [],
+      },
+    });
+    return;
+  }
+
+  response.status(200).json(result);
 }
