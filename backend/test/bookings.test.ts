@@ -77,3 +77,37 @@ test("rejects zero tickets without changing inventory or creating a booking", as
   expect(stored.availableSeats).toBe(5);
   expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
 });
+
+test("books exactly the remaining seats and persists the historical purchase price", async () => {
+  const user = await addUser();
+  const event = await addEvent(5);
+
+  const response = await bookRequest(event.id, user.token, 5).expect(201);
+
+  const booking = await prisma.booking.findUniqueOrThrow({ where: { id: response.body.booking.id } });
+  expect(booking).toMatchObject({
+    userId: user.id,
+    eventId: event.id,
+    tickets: 5,
+    status: "CONFIRMED",
+    bookedAt: expect.any(Date),
+  });
+  expect(response.body).toEqual({
+    booking: {
+      id: booking.id,
+      userId: user.id,
+      event: { id: event.id, name: event.name, startsAt: event.startsAt.toISOString() },
+      tickets: 5,
+      totalPrice: "45035996273704965.05",
+      bookedAt: booking.bookedAt.toISOString(),
+      status: "CONFIRMED",
+    },
+  });
+
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(stored.availableSeats).toBe(0);
+  await prisma.event.update({ where: { id: event.id }, data: { ticketPrice: "825.00" } });
+  const historical = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+  expect(historical.ticketPrice.toFixed(2)).toBe("9007199254740993.01");
+  expect(historical.totalPrice.toFixed(2)).toBe("45035996273704965.05");
+});
