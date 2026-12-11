@@ -84,3 +84,35 @@ test.each([
     },
   });
 });
+
+test.each([
+  { reason: "missing email", field: "email", body: { password } },
+  { reason: "missing password", field: "password", body: { email: userEmail } },
+  { reason: "invalid email format", field: "email", body: { email: "invalid-email", password } },
+  { reason: "short password", field: "password", body: { email: userEmail, password: "short" } },
+  {
+    reason: "password over 72 UTF-8 bytes",
+    field: "password",
+    body: { email: userEmail, password: "é".repeat(37) },
+  },
+  { reason: "an unexpected field", field: "body", body: { email: userEmail, password, role: "ADMIN" } },
+])("returns 400 for $reason", async ({ field, body }) => {
+  const response = await request(app)
+    .post("/api/auth/login")
+    .send(body)
+    .expect(400);
+
+  expect(response.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([expect.objectContaining({ field })]),
+  });
+});
+
+test("normalizes the email before looking up the user", async () => {
+  const response = await request(app)
+    .post("/api/auth/login")
+    .send({ email: `  ${userEmail.toUpperCase()}  `, password })
+    .expect(200);
+
+  expect(response.body.user.email).toBe(userEmail);
+});
