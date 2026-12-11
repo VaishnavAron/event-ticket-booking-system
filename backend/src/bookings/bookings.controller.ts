@@ -32,6 +32,13 @@ export async function book(request: Request, response: Response): Promise<void> 
     return;
   }
 
+  if (result.status === "insufficientSeats") {
+    response.status(409).json({
+      error: { code: "INSUFFICIENT_SEATS", message: "Not enough seats are available.", details: [] },
+    });
+    return;
+  }
+
   const { booking, event } = result;
   response.status(201).json({
     booking: {

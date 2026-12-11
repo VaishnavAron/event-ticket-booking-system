@@ -35,6 +35,10 @@ export function bookTickets(eventId: string, userId: string, tickets: number) {
       RETURNING "ticketPrice", "ticketPrice" * ${tickets}::integer AS "totalPrice"
     `;
     if (!price) {
+      if (lockedEvent.availableSeats < tickets) {
+        return { status: "insufficientSeats" } as const;
+      }
+
       throw new Error("Unable to reserve seats for this event.");
     }
 
