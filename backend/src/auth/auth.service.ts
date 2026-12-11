@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { prisma } from "../db/prisma";
-import { Prisma } from "../generated/prisma/client";
+import { Prisma, type Role } from "../generated/prisma/client";
 
 const passwordHashRounds = 12;
 const accessTokenLifetimeSeconds = 60 * 60;
@@ -26,12 +26,12 @@ function isDuplicateEmail(error: unknown): boolean {
   return Array.isArray(fields) && fields.length === 1 && fields[0] === "email";
 }
 
-export async function registerUser(email: string, password: string) {
+async function createUser(email: string, password: string, role?: Role) {
   const passwordHash = await bcrypt.hash(password, passwordHashRounds);
 
   try {
     return await prisma.user.create({
-      data: { email, passwordHash },
+      data: { email, passwordHash, role },
       select: { id: true, email: true, role: true },
     });
   } catch (error) {
@@ -41,6 +41,14 @@ export async function registerUser(email: string, password: string) {
 
     throw error;
   }
+}
+
+export function registerUser(email: string, password: string) {
+  return createUser(email, password);
+}
+
+export function createAdministrator(email: string, password: string) {
+  return createUser(email, password, "ADMIN");
 }
 
 export async function loginUser(email: string, password: string) {
