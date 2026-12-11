@@ -4,6 +4,7 @@ import { app } from "../src/app";
 import { issueAccessToken } from "../src/auth/access-token";
 import { bookTickets } from "../src/bookings/bookings.service";
 import { prisma } from "../src/db/prisma";
+import type { Role } from "../src/generated/prisma/client";
 
 const eventIds: string[] = [];
 const userIds: string[] = [];
@@ -31,13 +32,13 @@ afterAll(async () => {
   }
 });
 
-async function addUser() {
+async function addUser(role: Role = "USER") {
   const id = randomUUID();
   userIds.push(id);
   await prisma.user.create({
-    data: { id, email: `booking-${id}@example.com`, passwordHash: "unused-in-booking-fixtures" },
+    data: { id, email: `booking-${id}@example.com`, passwordHash: "unused-in-booking-fixtures", role },
   });
-  return { id, token: issueAccessToken(id, "USER") };
+  return { id, token: issueAccessToken(id, role) };
 }
 
 function addEvent(availableSeats: number, startsAt = new Date(Date.now() + 3_600_000)) {
@@ -170,4 +171,30 @@ test("rolls back the seat decrement when PostgreSQL rejects the booking insert",
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
   expect(stored.availableSeats).toBe(5);
   expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
+});
+
+test("a real cancelled booking blocks event deletion and preserves both records", async () => {
+  const admin = await addUser("ADMIN");
+  const user = await addUser();
+  const event = await addEvent(5);
+  const booking = await prisma.booking.create({
+    data: {
+      userId: user.id,
+      eventId: event.id,
+      tickets: 1,
+      ticketPrice: event.ticketPrice,
+      totalPrice: event.ticketPrice,
+      status: "CANCELLED",
+    },
+  });
+
+  const response = await request(app)
+    .delete(`/api/events/${event.id}`)
+    .set("Authorization", `Bearer ${admin.token}`)
+    .expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "EVENT_HAS_BOOKINGS", details: [] });
+  expect(await prisma.event.findUnique({ where: { id: event.id } })).not.toBeNull();
+  expect(await prisma.booking.findUnique({ where: { id: booking.id } }))
+    .toMatchObject({ eventId: event.id, status: "CANCELLED" });
 });
