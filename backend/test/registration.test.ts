@@ -15,6 +15,7 @@ const invalidEmail = `registration-${randomUUID()}.example.com`;
 const emailWithAdminRole = `registration-${randomUUID()}@example.com`;
 const normalizedEmail = `registration-${randomUUID()}@example.com`;
 const submittedEmail = `  ${normalizedEmail.toUpperCase()}  `;
+const duplicateEmail = `registration-${randomUUID()}@example.com`;
 const password = "a-test-password";
 const invalidPasswordCases = [
   {
@@ -58,6 +59,7 @@ afterAll(async () => {
               submittedEmail,
               submittedEmail.trim(),
               submittedEmail.toLowerCase(),
+              duplicateEmail,
             ],
           },
         },
@@ -115,4 +117,14 @@ test("trims and lowercases the email on successful registration", async () => {
 
   const user = await prisma.user.findUniqueOrThrow({ where: { email: normalizedEmail } });
   expect(response.body.user).toMatchObject({ id: user.id, email: normalizedEmail });
+});
+
+test("returns 409 for a duplicate registration and keeps one user", async () => {
+  const body = { email: duplicateEmail, password };
+
+  await request(app).post("/api/auth/register").send(body).expect(201);
+  await request(app).post("/api/auth/register").send(body).expect(409);
+
+  const userCount = await prisma.user.count({ where: { email: duplicateEmail } });
+  expect(userCount).toBe(1);
 });
