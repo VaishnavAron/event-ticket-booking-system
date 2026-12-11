@@ -181,11 +181,13 @@ Codex reported 48 passing tests across 8 suites, type checking and Prisma valida
 
 GET /api/events — authenticated.
 
-- [ ] Return upcoming events with required fields, including sold-out events.
-- [ ] Exclude past events.
-- [ ] Order by start time.
+- [x] Return upcoming events with required fields, including sold-out events.
+- [x] Exclude past events.
+- [x] Order by start time.
 
 Return empty array when no matches; reuse authentication.
+
+Verification: three single-test RED/GREEN cycles completed. Codex ran 51 passing tests across 9 suites and type checking at the feature boundary.
 
 ### Feature 6 — Search events (6 tests)
 
