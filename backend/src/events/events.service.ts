@@ -20,7 +20,9 @@ function escapeLikePattern(value: string): string {
 }
 
 export function listUpcomingEvents(filters: EventSearchFilters = {}) {
-  const where: Prisma.EventWhereInput = { startsAt: { gt: new Date() } };
+  const where: Prisma.EventWhereInput = {
+    startsAt: { gt: new Date(), gte: filters.startsFrom, lte: filters.startsTo },
+  };
   if (filters.name !== undefined) {
     where.name = { contains: escapeLikePattern(filters.name), mode: "insensitive" };
   }
