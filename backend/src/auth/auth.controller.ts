@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { loginUser, registerUser } from "./auth.service";
 
-const registrationBody = z.strictObject({
+const credentialsSchema = z.strictObject({
   email: z
     .string({ error: "Email is required and must be a string." })
     .trim()
@@ -19,24 +19,34 @@ const registrationBody = z.strictObject({
     }),
 });
 
-export async function register(request: Request, response: Response): Promise<void> {
-  const result = registrationBody.safeParse(request.body ?? {});
+function readCredentials(request: Request, response: Response) {
+  const result = credentialsSchema.safeParse(request.body ?? {});
 
-  if (!result.success) {
-    response.status(400).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Check the submitted fields.",
-        details: result.error.issues.map((issue) => ({
-          field: issue.path.join(".") || "body",
-          message: issue.message,
-        })),
-      },
-    });
+  if (result.success) {
+    return result.data;
+  }
+
+  response.status(400).json({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Check the submitted fields.",
+      details: result.error.issues.map((issue) => ({
+        field: issue.path.join(".") || "body",
+        message: issue.message,
+      })),
+    },
+  });
+  return null;
+}
+
+export async function register(request: Request, response: Response): Promise<void> {
+  const credentials = readCredentials(request, response);
+
+  if (credentials === null) {
     return;
   }
 
-  const { email, password } = result.data;
+  const { email, password } = credentials;
   const user = await registerUser(email, password);
 
   if (user === null) {
@@ -54,7 +64,13 @@ export async function register(request: Request, response: Response): Promise<vo
 }
 
 export async function login(request: Request, response: Response): Promise<void> {
-  const { email, password }: { email: string; password: string } = request.body;
+  const credentials = readCredentials(request, response);
+
+  if (credentials === null) {
+    return;
+  }
+
+  const { email, password } = credentials;
   const result = await loginUser(email, password);
 
   if (result === null) {
