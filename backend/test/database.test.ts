@@ -1,14 +1,11 @@
-import "dotenv/config";
 import { Client } from "pg";
+import { getTestDatabaseUrl } from "./database-url";
 
 test("the test connection reaches the dedicated PostgreSQL database", async () => {
-  const connectionString = process.env.TEST_DATABASE_URL;
-
-  if (!connectionString) {
-    throw new Error("Set TEST_DATABASE_URL in backend/.env.");
-  }
-
-  const client = new Client({ connectionString, connectionTimeoutMillis: 5000 });
+  const client = new Client({
+    connectionString: getTestDatabaseUrl(),
+    connectionTimeoutMillis: 5000,
+  });
 
   try {
     await client.connect();
