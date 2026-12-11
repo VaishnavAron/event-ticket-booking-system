@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import express from "express";
 import jwt from "jsonwebtoken";
 import request from "supertest";
+import { authenticate } from "../src/middleware/authenticate";
 
 const secret = randomBytes(32).toString("hex");
 const userId = randomUUID();
@@ -24,7 +25,7 @@ const alteredPayload = Buffer.from(JSON.stringify({
 const tamperedToken = `${header}.${alteredPayload}.${signature}`;
 const app = express();
 
-app.get("/protected", (_request, response) => {
+app.get("/protected", authenticate, (_request, response) => {
   response.json(response.locals.user ?? null);
 });
 
