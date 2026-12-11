@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import request from "supertest";
 import { app } from "../src/app";
 import { issueAccessToken } from "../src/auth/access-token";
+import { bookTickets } from "../src/bookings/bookings.service";
 import { prisma } from "../src/db/prisma";
 
 const eventIds: string[] = [];
@@ -156,4 +157,17 @@ test("concurrent bookings cannot oversell event inventory", async () => {
   ]);
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
   expect(stored.availableSeats).toBe(1);
+});
+
+test("rolls back the seat decrement when PostgreSQL rejects the booking insert", async () => {
+  const event = await addEvent(5);
+
+  await expect(bookTickets(event.id, randomUUID(), 2)).rejects.toMatchObject({
+    code: "P2003",
+    meta: { driverAdapterError: { cause: { constraint: { index: "Booking_userId_fkey" } } } },
+  });
+
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(stored.availableSeats).toBe(5);
+  expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
 });
