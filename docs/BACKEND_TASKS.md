@@ -194,14 +194,16 @@ Verification: three single-test RED/GREEN cycles completed. Codex ran 51 passing
 
 GET /api/events/search — authenticated.
 
-- [ ] Name substring filter, case insensitive.
-- [ ] Venue substring filter, case insensitive.
-- [ ] Category exact filter, case insensitive.
-- [ ] Date range with inclusive bounds.
-- [ ] Price range with inclusive bounds.
-- [ ] Combined filters use AND, exclude past events and return ordered results.
+- [x] Name substring filter, case insensitive.
+- [x] Venue substring filter, case insensitive.
+- [x] Category exact filter, case insensitive.
+- [x] Date range with inclusive bounds.
+- [x] Price range with inclusive bounds.
+- [x] Combined filters use AND, exclude past events and return ordered results.
 
 Use database filtering; validate invalid and reversed ranges, return empty array for no matches. Preserve all contract parameters.
+
+Verification: five single-test RED/GREEN cycles and one already-passing combined-filter regression case. The feature-boundary run passed all 57 tests across 10 suites, and type checking passed.
 
 ### Feature 7 — Update event (4 tests)
 
