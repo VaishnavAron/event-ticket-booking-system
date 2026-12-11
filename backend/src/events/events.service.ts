@@ -27,6 +27,9 @@ export function listUpcomingEvents(filters: EventSearchFilters = {}) {
   if (filters.venue !== undefined) {
     where.venue = { contains: escapeLikePattern(filters.venue), mode: "insensitive" };
   }
+  if (filters.category !== undefined) {
+    where.category = { equals: escapeLikePattern(filters.category), mode: "insensitive" };
+  }
 
   return prisma.event.findMany({
     where,
