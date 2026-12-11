@@ -69,3 +69,15 @@ test("lists upcoming events with their public fields, including sold-out events"
   }));
   expect(response.body.events).toEqual(expect.arrayContaining(expected));
 });
+
+test("excludes events that have already started", async () => {
+  const now = Date.now();
+  const past = await addEvent(new Date(now - hour), 12);
+  const upcoming = await addEvent(new Date(now + hour), 12);
+
+  const response = await requestUpcomingEvents().expect(200);
+  const eventIds = response.body.events.map((event: { id: string }) => event.id);
+
+  expect(eventIds).toContain(upcoming.id);
+  expect(eventIds).not.toContain(past.id);
+});
