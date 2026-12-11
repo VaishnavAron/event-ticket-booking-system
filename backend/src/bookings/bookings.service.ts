@@ -1,5 +1,5 @@
 import { prisma } from "../db/prisma";
-import { Prisma } from "../generated/prisma/client";
+import { Prisma, type Booking } from "../generated/prisma/client";
 
 interface LockedEvent {
   id: string;
@@ -69,4 +69,66 @@ export function listUserBookings(userId: string) {
       event: { select: { id: true, name: true, startsAt: true } },
     },
   });
+}
+
+export function cancelBooking(bookingId: string, userId: string) {
+  return prisma.$transaction(async (transaction) => {
+    const identity = await transaction.booking.findUnique({
+      where: { id: bookingId },
+      select: { userId: true, eventId: true },
+    });
+    if (!identity) {
+      return { status: "notFound" } as const;
+    }
+    if (identity.userId !== userId) {
+      return { status: "forbidden" } as const;
+    }
+
+    // Inventory changes lock the event first. Check eligibility after both locks are held.
+    const [event] = await transaction.$queryRaw<LockedEvent[]>`
+      SELECT "id", "name", "startsAt"
+      FROM "Event"
+      WHERE "id" = ${identity.eventId}::uuid
+      FOR NO KEY UPDATE
+    `;
+    if (!event) {
+      return { status: "notFound" } as const;
+    }
+
+    const [lockedBooking] = await transaction.$queryRaw<{ id: string }[]>`
+      SELECT "id"
+      FROM "Booking"
+      WHERE "id" = ${bookingId}::uuid
+        AND "userId" = ${userId}::uuid
+        AND "eventId" = ${event.id}::uuid
+      FOR NO KEY UPDATE
+    `;
+    if (!lockedBooking) {
+      return { status: "notFound" } as const;
+    }
+
+    const [booking] = await transaction.$queryRaw<Booking[]>`
+      UPDATE "Booking"
+      SET "status" = 'CANCELLED'
+      WHERE "id" = ${lockedBooking.id}::uuid
+        AND "userId" = ${userId}::uuid
+        AND "eventId" = ${event.id}::uuid
+        AND "status" = 'CONFIRMED'
+        AND EXISTS (
+          SELECT 1 FROM "Event"
+          WHERE "id" = ${event.id}::uuid AND "startsAt" > clock_timestamp()
+        )
+      RETURNING *
+    `;
+    if (!booking) {
+      throw new Error("Unable to cancel this booking.");
+    }
+
+    await transaction.event.update({
+      where: { id: event.id },
+      data: { availableSeats: { increment: booking.tickets } },
+    });
+
+    return { status: "cancelled", booking, event } as const;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }

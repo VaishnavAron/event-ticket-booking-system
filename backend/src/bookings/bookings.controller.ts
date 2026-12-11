@@ -3,8 +3,8 @@ import { eventIdParams } from "../events/events.schema";
 import type { Booking, Event } from "../generated/prisma/client";
 import { sendUnauthenticated, type AuthenticatedUser } from "../middleware/authenticate";
 import { sendValidationError } from "../middleware/validation-error";
-import { bookTicketsBody } from "./bookings.schema";
-import { bookTickets, listUserBookings } from "./bookings.service";
+import { bookingIdParams, bookTicketsBody } from "./bookings.schema";
+import { bookTickets, cancelBooking, listUserBookings } from "./bookings.service";
 
 type PublicBookingFields = Pick<Booking, "id" | "userId" | "tickets" | "totalPrice" | "bookedAt" | "status">;
 type EventSummary = Pick<Event, "id" | "name" | "startsAt">;
@@ -77,4 +77,35 @@ export async function listMine(_request: Request, response: Response): Promise<v
   response.status(200).json({
     bookings: bookings.map((booking) => toBookingResource(booking, booking.event)),
   });
+}
+
+export async function cancel(request: Request, response: Response): Promise<void> {
+  const params = bookingIdParams.safeParse(request.params);
+  if (!params.success) {
+    sendValidationError(response, params.error);
+    return;
+  }
+
+  const user: AuthenticatedUser | undefined = response.locals.user;
+  if (!user) {
+    sendUnauthenticated(response);
+    return;
+  }
+
+  const result = await cancelBooking(params.data.id, user.id);
+  if (result.status === "notFound") {
+    response.status(404).json({
+      error: { code: "NOT_FOUND", message: "Booking not found.", details: [] },
+    });
+    return;
+  }
+
+  if (result.status === "forbidden") {
+    response.status(403).json({
+      error: { code: "FORBIDDEN", message: "Only the booking owner may cancel it.", details: [] },
+    });
+    return;
+  }
+
+  response.status(200).json({ booking: toBookingResource(result.booking, result.event) });
 }
