@@ -32,6 +32,9 @@ export function listUpcomingEvents(filters: EventSearchFilters = {}) {
   if (filters.category !== undefined) {
     where.category = { equals: escapeLikePattern(filters.category), mode: "insensitive" };
   }
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    where.ticketPrice = { gte: filters.minPrice, lte: filters.maxPrice };
+  }
 
   return prisma.event.findMany({
     where,

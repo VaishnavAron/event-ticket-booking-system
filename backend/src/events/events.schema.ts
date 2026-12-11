@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { Prisma } from "../generated/prisma/client";
 
 const postgresIntegerMax = 2_147_483_647;
 const eventTimestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
+const eventPrice = z.string().regex(/^\d{1,16}\.\d{2}$/, {
+  error: "Enter a nonnegative decimal price with two fractional digits.",
+});
+const priceBound = eventPrice.transform((value) => new Prisma.Decimal(value));
 
 export const createEventBody = z.strictObject({
   eventCode: z.string().trim().min(1).toUpperCase(),
@@ -9,9 +14,7 @@ export const createEventBody = z.strictObject({
   venue: z.string().trim().min(1),
   category: z.string().trim().min(1),
   startsAt: eventTimestamp,
-  ticketPrice: z.string().regex(/^\d{1,16}\.\d{2}$/, {
-    error: "Enter a nonnegative decimal price with two fractional digits.",
-  }),
+  ticketPrice: eventPrice,
   availableSeats: z.number().int().nonnegative().max(postgresIntegerMax),
 });
 
@@ -23,9 +26,14 @@ export const searchEventQuery = z.strictObject({
   category: z.string().min(1).optional(),
   startsFrom: eventTimestamp.optional(),
   startsTo: eventTimestamp.optional(),
+  minPrice: priceBound.optional(),
+  maxPrice: priceBound.optional(),
 }).refine(
   ({ startsFrom, startsTo }) => !startsFrom || !startsTo || startsFrom <= startsTo,
   { path: ["startsTo"], error: "End date must not be before the start date." },
+).refine(
+  ({ minPrice, maxPrice }) => !minPrice || !maxPrice || minPrice.lte(maxPrice),
+  { path: ["maxPrice"], error: "Maximum price must not be below the minimum price." },
 );
 
 export type EventSearchFilters = z.infer<typeof searchEventQuery>;
