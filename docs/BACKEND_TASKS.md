@@ -182,15 +182,17 @@ Design requirements:
 
 Shared middleware.
 
-- [ ] Protected route rejects missing token with HTTP 401.
-- [ ] Reject malformed or invalid token.
-- [ ] Reject expired token.
-- [ ] Reject tampered token.
-- [ ] Valid token identifies the authenticated user.
-- [ ] USER cannot access admin-only routes.
-- [ ] ADMIN can access admin-only routes.
-- [ ] Admin provisioning is separate from public registration.
-- [ ] Document safe local admin provisioning.
+- [x] Protected route rejects missing token with HTTP 401.
+- [x] Reject malformed or invalid token.
+- [x] Reject expired token.
+- [x] Reject tampered token.
+- [x] Valid token identifies the authenticated user.
+- [x] USER cannot access admin-only routes.
+- [x] ADMIN can access admin-only routes.
+- [x] Admin provisioning is separate from public registration.
+- [x] Document safe local admin provisioning.
+
+Verification: the protected-route fixture checks access and role decisions, and the operator command creates an ADMIN in the isolated test database while refusing existing users and unsupported database targets. See [local administrator provisioning](LOCAL_ADMIN.md).
 
 Reuse middleware across all protected endpoints.
 
