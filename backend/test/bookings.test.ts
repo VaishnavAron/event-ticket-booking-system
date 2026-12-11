@@ -330,3 +330,16 @@ test("rejects cancellation by a non-owner admin without changing the booking or 
   const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
   expect(storedEvent.availableSeats).toBe(2);
 });
+
+test("rejects cancellation after the event starts without changing the booking or seats", async () => {
+  const owner = await addUser();
+  const event = await addEvent(2, new Date(Date.now() - 3_600_000));
+  const booking = await addBooking(owner.id, event, new Date(), "CONFIRMED", 3);
+
+  const response = await cancelRequest(booking.id, owner.token).expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "EVENT_STARTED", details: [] });
+  expect(await prisma.booking.findUnique({ where: { id: booking.id } })).toEqual(booking);
+  const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(storedEvent.availableSeats).toBe(2);
+});
