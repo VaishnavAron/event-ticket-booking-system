@@ -13,6 +13,18 @@ const email = `registration-${randomUUID()}@example.com`;
 const emailWithoutPassword = `registration-${randomUUID()}@example.com`;
 const invalidEmail = `registration-${randomUUID()}.example.com`;
 const password = "a-test-password";
+const invalidPasswordCases = [
+  {
+    reason: "shorter than 8 characters",
+    email: `registration-${randomUUID()}@example.com`,
+    password: "short7!",
+  },
+  {
+    reason: "longer than 72 UTF-8 bytes",
+    email: `registration-${randomUUID()}@example.com`,
+    password: "é".repeat(37),
+  },
+];
 let testDatabaseVerified = false;
 
 beforeAll(async () => {
@@ -29,8 +41,9 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (testDatabaseVerified) {
+      const passwordTestEmails = invalidPasswordCases.map((testCase) => testCase.email);
       await prisma.user.deleteMany({
-        where: { email: { in: [email, emailWithoutPassword, invalidEmail] } },
+        where: { email: { in: [email, emailWithoutPassword, invalidEmail, ...passwordTestEmails] } },
       });
     }
   } finally {
@@ -64,4 +77,8 @@ test("returns 400 for an invalid email format", async () => {
     .post("/api/auth/register")
     .send({ email: invalidEmail, password })
     .expect(400);
+});
+
+test.each(invalidPasswordCases)("returns 400 for a password $reason", async ({ email, password }) => {
+  await request(app).post("/api/auth/register").send({ email, password }).expect(400);
 });
