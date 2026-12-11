@@ -13,6 +13,8 @@ const email = `registration-${randomUUID()}@example.com`;
 const emailWithoutPassword = `registration-${randomUUID()}@example.com`;
 const invalidEmail = `registration-${randomUUID()}.example.com`;
 const emailWithAdminRole = `registration-${randomUUID()}@example.com`;
+const normalizedEmail = `registration-${randomUUID()}@example.com`;
+const submittedEmail = `  ${normalizedEmail.toUpperCase()}  `;
 const password = "a-test-password";
 const invalidPasswordCases = [
   {
@@ -46,7 +48,17 @@ afterAll(async () => {
       await prisma.user.deleteMany({
         where: {
           email: {
-            in: [email, emailWithoutPassword, invalidEmail, emailWithAdminRole, ...passwordTestEmails],
+            in: [
+              email,
+              emailWithoutPassword,
+              invalidEmail,
+              emailWithAdminRole,
+              ...passwordTestEmails,
+              normalizedEmail,
+              submittedEmail,
+              submittedEmail.trim(),
+              submittedEmail.toLowerCase(),
+            ],
           },
         },
       });
@@ -93,4 +105,14 @@ test("returns 400 when registration requests the ADMIN role", async () => {
     .post("/api/auth/register")
     .send({ email: emailWithAdminRole, password, role: "ADMIN" })
     .expect(400);
+});
+
+test("trims and lowercases the email on successful registration", async () => {
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({ email: submittedEmail, password })
+    .expect(201);
+
+  const user = await prisma.user.findUniqueOrThrow({ where: { email: normalizedEmail } });
+  expect(response.body.user).toMatchObject({ id: user.id, email: normalizedEmail });
 });
