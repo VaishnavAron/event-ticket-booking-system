@@ -234,15 +234,19 @@ Vaishnav approved the booking-history restriction. The API maps a simulated `Boo
 
 Verification: three single-test RED/GREEN cycles, including the simulated persistence failure. The feature-boundary run passed 64 tests across 12 suites, and type checking passed.
 
+User verification after Feature 8: Vaishnav independently ran the full regression suite. All 64 tests across 12 suites passed in 20.025 seconds.
+
 ### Feature 9 — Add seats (3 tests)
 
 POST /api/events/:id/add-seats — ADMIN only.
 
-- [ ] Valid increment returns and persists updated inventory.
-- [ ] Reject negative quantity without mutation.
-- [ ] Missing event returns 404.
+- [x] Valid increment returns and persists updated inventory.
+- [x] Reject negative quantity without mutation.
+- [x] Missing event returns 404.
 
 Validate all positive integer requirements, including zero, fractional, missing and nonnumeric values. Use atomic database increments.
+
+Verification: two single-test RED/GREEN cycles and one already-passing negative-quantity regression case. The full event-management run passed 67 tests across 13 suites. Type checking and build passed, and the coverage run measured 89.65% line coverage.
 
 ### Feature 10 — Book tickets (6 tests)
 
