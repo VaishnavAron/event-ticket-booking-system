@@ -15,5 +15,8 @@ export async function createEvent(input: CreateEventInput) {
 }
 
 export function listUpcomingEvents() {
-  return prisma.event.findMany({ where: { startsAt: { gt: new Date() } } });
+  return prisma.event.findMany({
+    where: { startsAt: { gt: new Date() } },
+    orderBy: { startsAt: "asc" },
+  });
 }
