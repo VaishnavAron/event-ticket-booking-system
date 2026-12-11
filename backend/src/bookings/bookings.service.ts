@@ -58,6 +58,7 @@ export function bookTickets(eventId: string, userId: string, tickets: number) {
 export function listUserBookings(userId: string) {
   return prisma.booking.findMany({
     where: { userId },
+    orderBy: { bookedAt: "desc" },
     select: {
       id: true,
       userId: true,
