@@ -28,6 +28,9 @@ const app = express();
 app.get("/protected", authenticate, (_request, response) => {
   response.json(response.locals.user ?? null);
 });
+app.get("/admin", authenticate, (_request, response) => {
+  response.json(response.locals.user ?? null);
+});
 
 beforeAll(() => {
   process.env.JWT_SECRET = secret;
@@ -81,4 +84,29 @@ test.each([
       details: [],
     },
   });
+});
+
+test("returns 403 for an authenticated USER on an admin-only route", async () => {
+  const response = await request(app)
+    .get("/admin")
+    .set("Authorization", `Bearer ${validToken}`)
+    .expect(403);
+
+  expect(response.body).toEqual({
+    error: {
+      code: "FORBIDDEN",
+      message: "You do not have permission to access this resource.",
+      details: [],
+    },
+  });
+});
+
+test("allows an authenticated ADMIN on the admin-only route", async () => {
+  const token = jwt.sign({ role: "ADMIN" }, secret, { subject: userId, expiresIn: 3600 });
+  const response = await request(app)
+    .get("/admin")
+    .set("Authorization", `Bearer ${token}`)
+    .expect(200);
+
+  expect(response.body).toEqual({ id: userId, role: "ADMIN" });
 });
