@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import request from "supertest";
 import { app } from "../src/app";
 import { issueAccessToken } from "../src/auth/access-token";
+import { prisma } from "../src/db/prisma";
 
 const eventInput = {
   eventCode: `event-${randomUUID()}`,
@@ -12,11 +13,41 @@ const eventInput = {
   ticketPrice: "750.25",
   availableSeats: 45,
 };
+const freeEventInput = {
+  ...eventInput,
+  eventCode: `free-event-${randomUUID()}`,
+  ticketPrice: "0.00",
+  availableSeats: 0,
+};
 let adminToken: string;
+let testDatabaseVerified = false;
 
-beforeAll(() => {
+beforeAll(async () => {
   process.env.JWT_SECRET = randomBytes(32).toString("hex");
   adminToken = issueAccessToken(randomUUID(), "ADMIN");
+
+  const identity = await prisma.$queryRaw`
+    SELECT current_database() AS database, current_user AS username
+  `;
+  expect(identity).toEqual([{ database: "tickets_test", username: "tickets_test" }]);
+  await prisma.event.count();
+  testDatabaseVerified = true;
+});
+
+afterAll(async () => {
+  try {
+    if (testDatabaseVerified) {
+      const codes = [eventInput.eventCode, freeEventInput.eventCode].flatMap((code) => [
+        code,
+        code.toUpperCase(),
+        `  ${code}  `,
+        `  ${code.toUpperCase()}  `,
+      ]);
+      await prisma.event.deleteMany({ where: { eventCode: { in: codes } } });
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
 });
 
 test.each([
@@ -49,4 +80,31 @@ test.each([
     code: "VALIDATION_ERROR",
     details: expect.arrayContaining([expect.objectContaining({ field })]),
   });
+});
+
+test.each([
+  { scenario: "decimal price and available seats", input: eventInput },
+  { scenario: "zero price and zero available seats", input: freeEventInput },
+])("an administrator creates an event with $scenario", async ({ input }) => {
+  const startsAt = "2027-02-20T13:30:00.000Z";
+  const eventCode = input.eventCode.toUpperCase();
+
+  const response = await request(app)
+    .post("/api/events")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({ ...input, eventCode: `  ${input.eventCode}  ` })
+    .expect(201);
+
+  const stored = await prisma.event.findUniqueOrThrow({ where: { eventCode } });
+  expect(stored).toMatchObject({
+    id: expect.any(String),
+    eventCode,
+    name: input.name,
+    venue: input.venue,
+    category: input.category,
+    startsAt: new Date(startsAt),
+    availableSeats: input.availableSeats,
+  });
+  expect(stored.ticketPrice.toFixed(2)).toBe(input.ticketPrice);
+  expect(response.body).toEqual({ event: { ...input, id: stored.id, eventCode, startsAt } });
 });

@@ -20,3 +20,14 @@ model User {
   passwordHash String
   role         Role   @default(USER)
 }
+
+model Event {
+  id             String   @id @default(uuid()) @db.Uuid
+  eventCode      String   @unique
+  name           String
+  venue          String
+  category       String
+  startsAt       DateTime @db.Timestamptz(3)
+  ticketPrice    Decimal  @db.Decimal(18, 2)
+  availableSeats Int
+}
