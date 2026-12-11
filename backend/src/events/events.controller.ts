@@ -31,6 +31,16 @@ function sendEventCodeConflict(response: Response): void {
   });
 }
 
+function sendEventNotFound(response: Response): void {
+  response.status(404).json({
+    error: {
+      code: "NOT_FOUND",
+      message: "Event not found.",
+      details: [],
+    },
+  });
+}
+
 export async function create(request: Request, response: Response): Promise<void> {
   const result = createEventBody.safeParse(request.body ?? {});
   if (!result.success) {
@@ -67,13 +77,7 @@ export async function update(request: Request, response: Response): Promise<void
   }
 
   if (result.status === "notFound") {
-    response.status(404).json({
-      error: {
-        code: "NOT_FOUND",
-        message: "Event not found.",
-        details: [],
-      },
-    });
+    sendEventNotFound(response);
     return;
   }
 
@@ -92,7 +96,12 @@ export async function remove(request: Request, response: Response): Promise<void
     return;
   }
 
-  await deleteEvent(params.data.id);
+  const result = await deleteEvent(params.data.id);
+  if (result === "notFound") {
+    sendEventNotFound(response);
+    return;
+  }
+
   response.status(204).end();
 }
 

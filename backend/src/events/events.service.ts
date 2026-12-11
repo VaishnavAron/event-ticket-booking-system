@@ -37,8 +37,17 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
   }
 }
 
-export function deleteEvent(id: string) {
-  return prisma.event.delete({ where: { id } });
+export async function deleteEvent(id: string): Promise<"deleted" | "notFound"> {
+  try {
+    await prisma.event.delete({ where: { id } });
+    return "deleted";
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return "notFound";
+    }
+
+    throw error;
+  }
 }
 
 function escapeLikePattern(value: string): string {
