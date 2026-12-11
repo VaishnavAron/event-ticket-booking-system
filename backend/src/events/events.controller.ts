@@ -1,11 +1,8 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { createEventBody } from "./events.schema";
+import { createEvent } from "./events.service";
 
-export function validateCreateEvent(
-  request: Request,
-  response: Response,
-  next: NextFunction,
-): void {
+export async function create(request: Request, response: Response): Promise<void> {
   const result = createEventBody.safeParse(request.body ?? {});
   if (!result.success) {
     response.status(400).json({
@@ -21,6 +18,8 @@ export function validateCreateEvent(
     return;
   }
 
-  response.locals.eventInput = result.data;
-  next();
+  const event = await createEvent(result.data);
+  response.status(201).json({
+    event: { ...event, ticketPrice: event.ticketPrice.toFixed(2) },
+  });
 }
