@@ -102,6 +102,17 @@ export async function remove(request: Request, response: Response): Promise<void
     return;
   }
 
+  if (result === "hasBookings") {
+    response.status(409).json({
+      error: {
+        code: "EVENT_HAS_BOOKINGS",
+        message: "This event cannot be deleted because it has booking history.",
+        details: [],
+      },
+    });
+    return;
+  }
+
   response.status(204).end();
 }
 

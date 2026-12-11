@@ -37,13 +37,26 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
   }
 }
 
-export async function deleteEvent(id: string): Promise<"deleted" | "notFound"> {
+export async function deleteEvent(id: string): Promise<"deleted" | "notFound" | "hasBookings"> {
   try {
     await prisma.event.delete({ where: { id } });
     return "deleted";
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+      throw error;
+    }
+
+    if (error.code === "P2025") {
       return "notFound";
+    }
+
+    if (error.code === "P2003") {
+      const adapterError = error.meta?.driverAdapterError as
+        | { cause?: { constraint?: { index?: string } } }
+        | undefined;
+      if (adapterError?.cause?.constraint?.index === "Booking_eventId_fkey") {
+        return "hasBookings";
+      }
     }
 
     throw error;
