@@ -1,6 +1,11 @@
 import type { Request, Response } from "express";
+import type { Event } from "../generated/prisma/client";
 import { createEventBody } from "./events.schema";
 import { createEvent, listUpcomingEvents } from "./events.service";
+
+function toEventResource(event: Event) {
+  return { ...event, ticketPrice: event.ticketPrice.toFixed(2) };
+}
 
 export async function create(request: Request, response: Response): Promise<void> {
   const result = createEventBody.safeParse(request.body ?? {});
@@ -30,14 +35,10 @@ export async function create(request: Request, response: Response): Promise<void
     return;
   }
 
-  response.status(201).json({
-    event: { ...event, ticketPrice: event.ticketPrice.toFixed(2) },
-  });
+  response.status(201).json({ event: toEventResource(event) });
 }
 
 export async function list(_request: Request, response: Response): Promise<void> {
   const events = await listUpcomingEvents();
-  response.status(200).json({
-    events: events.map((event) => ({ ...event, ticketPrice: event.ticketPrice.toFixed(2) })),
-  });
+  response.status(200).json({ events: events.map(toEventResource) });
 }
