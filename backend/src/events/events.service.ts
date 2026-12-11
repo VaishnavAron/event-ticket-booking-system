@@ -63,6 +63,23 @@ export async function deleteEvent(id: string): Promise<"deleted" | "notFound" | 
   }
 }
 
+type IncrementEventSeatsResult = { status: "updated"; event: Event } | { status: "overflow" };
+
+export async function incrementEventSeats(id: string, seats: number): Promise<IncrementEventSeatsResult> {
+  try {
+    const event = await prisma.event.update({
+      where: { id },
+      data: { availableSeats: { increment: seats } },
+    });
+    return { status: "updated", event };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2020") {
+      return { status: "overflow" };
+    }
+    throw error;
+  }
+}
+
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }

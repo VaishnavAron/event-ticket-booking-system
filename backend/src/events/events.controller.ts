@@ -1,22 +1,26 @@
 import type { Request, Response } from "express";
 import type { ZodError } from "zod";
 import type { Event } from "../generated/prisma/client";
-import { createEventBody, eventIdParams, searchEventQuery, updateEventBody } from "./events.schema";
-import { createEvent, deleteEvent, listUpcomingEvents, updateEvent } from "./events.service";
+import { addSeatsBody, createEventBody, eventIdParams, searchEventQuery, updateEventBody } from "./events.schema";
+import { createEvent, deleteEvent, incrementEventSeats, listUpcomingEvents, updateEvent } from "./events.service";
 
 function toEventResource(event: Event) {
   return { ...event, ticketPrice: event.ticketPrice.toFixed(2) };
 }
 
 function sendValidationError(response: Response, error: ZodError): void {
+  sendValidationDetails(response, error.issues.map((issue) => ({
+    field: issue.path.join(".") || "body",
+    message: issue.message,
+  })));
+}
+
+function sendValidationDetails(response: Response, details: { field: string; message: string }[]): void {
   response.status(400).json({
     error: {
       code: "VALIDATION_ERROR",
       message: "Check the submitted fields.",
-      details: error.issues.map((issue) => ({
-        field: issue.path.join(".") || "body",
-        message: issue.message,
-      })),
+      details,
     },
   });
 }
@@ -87,6 +91,31 @@ export async function update(request: Request, response: Response): Promise<void
 export async function list(_request: Request, response: Response): Promise<void> {
   const events = await listUpcomingEvents();
   response.status(200).json({ events: events.map(toEventResource) });
+}
+
+export async function addSeats(request: Request, response: Response): Promise<void> {
+  const params = eventIdParams.safeParse(request.params);
+  if (!params.success) {
+    sendValidationError(response, params.error);
+    return;
+  }
+
+  const body = addSeatsBody.safeParse(request.body ?? {});
+  if (!body.success) {
+    sendValidationError(response, body.error);
+    return;
+  }
+
+  const result = await incrementEventSeats(params.data.id, body.data.seats);
+  if (result.status === "overflow") {
+    sendValidationDetails(response, [{
+      field: "seats",
+      message: "Adding these seats would exceed the maximum supported inventory.",
+    }]);
+    return;
+  }
+
+  response.status(200).json({ event: toEventResource(result.event) });
 }
 
 export async function remove(request: Request, response: Response): Promise<void> {

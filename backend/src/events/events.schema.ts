@@ -25,6 +25,10 @@ export type UpdateEventInput = z.infer<typeof updateEventBody>;
 
 export const eventIdParams = z.object({ id: z.uuid() });
 
+export const addSeatsBody = z.strictObject({
+  seats: z.number().int().positive().max(postgresIntegerMax),
+});
+
 export const searchEventQuery = z.strictObject({
   name: z.string().min(1).optional(),
   venue: z.string().min(1).optional(),
