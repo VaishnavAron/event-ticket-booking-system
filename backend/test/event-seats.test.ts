@@ -68,3 +68,15 @@ test("an administrator adds seats and receives the persisted inventory", async (
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
   expect(stored.availableSeats).toBe(53);
 });
+
+test("rejects a negative seat addition without changing inventory", async () => {
+  const original = await addEvent();
+  const response = await addSeatsRequest(original.id, -1).expect(400);
+
+  expect(response.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([expect.objectContaining({ field: "seats" })]),
+  });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.availableSeats).toBe(original.availableSeats);
+});
