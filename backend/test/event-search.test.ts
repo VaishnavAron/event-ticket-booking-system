@@ -124,3 +124,23 @@ test("includes both price bounds at exact decimal precision", async () => {
 
   expect(ids).toEqual([lower.id, upper.id].sort());
 });
+
+test("combines filters with AND across upcoming events ordered by start time", async () => {
+  const tag = randomUUID();
+  const name = `Session ${tag}`;
+  const venue = `Hall ${tag}`;
+  const matching = { name: `Evening ${name}`, venue: `Main ${venue}` };
+  const now = Date.now();
+  const later = await addEvent({ ...matching, startsAt: new Date(now + 3 * hour) });
+  const earlier = await addEvent({ ...matching, startsAt: new Date(now + hour) });
+  await addEvent({ ...matching, startsAt: new Date(now - hour) });
+  await addEvent({ ...matching, venue: "Different venue" });
+  await addEvent({ ...matching, name: "Different name" });
+
+  const response = await search({ name, venue }).expect(200);
+
+  expect(response.body.events).toEqual([
+    expect.objectContaining({ id: earlier.id }),
+    expect.objectContaining({ id: later.id }),
+  ]);
+});
