@@ -10,6 +10,7 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: getTestDatabaseUrl() }),
 });
 const email = `registration-${randomUUID()}@example.com`;
+const emailWithoutPassword = `registration-${randomUUID()}@example.com`;
 const password = "a-test-password";
 let testDatabaseVerified = false;
 
@@ -27,7 +28,9 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (testDatabaseVerified) {
-      await prisma.user.deleteMany({ where: { email } });
+      await prisma.user.deleteMany({
+        where: { email: { in: [email, emailWithoutPassword] } },
+      });
     }
   } finally {
     await prisma.$disconnect();
@@ -46,4 +49,11 @@ test("registers a USER and stores the password as a bcrypt hash", async () => {
   expect(response.body).toEqual({
     user: { id: user.id, email, role: "USER" },
   });
+});
+
+test.each([
+  { field: "email", body: { password } },
+  { field: "password", body: { email: emailWithoutPassword } },
+])("returns 400 when $field is missing", async ({ body }) => {
+  await request(app).post("/api/auth/register").send(body).expect(400);
 });
