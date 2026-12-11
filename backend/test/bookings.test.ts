@@ -123,3 +123,15 @@ test("rejects insufficient seats without changing inventory or creating a bookin
   expect(stored.availableSeats).toBe(3);
   expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
 });
+
+test("rejects a started event without changing inventory or creating a booking", async () => {
+  const user = await addUser();
+  const event = await addEvent(5, new Date(Date.now() - 3_600_000));
+
+  const response = await bookRequest(event.id, user.token, 2).expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "EVENT_STARTED", details: [] });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(stored.availableSeats).toBe(5);
+  expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
+});
