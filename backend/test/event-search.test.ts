@@ -87,3 +87,25 @@ test("matches an exact category without regard to case", async () => {
 
   expect(response.body.events).toEqual([expect.objectContaining({ id: matching.id })]);
 });
+
+test("includes events at both date bounds and excludes events outside them", async () => {
+  const name = `Date range ${randomUUID()}`;
+  const now = Date.now();
+  const startsFrom = new Date(now + 2 * hour);
+  const startsTo = new Date(now + 3 * hour);
+  await addEvent({ name, startsAt: new Date(now + hour) });
+  const lower = await addEvent({ name, startsAt: startsFrom });
+  const upper = await addEvent({ name, startsAt: startsTo });
+  await addEvent({ name, startsAt: new Date(now + 4 * hour) });
+
+  const response = await search({
+    name,
+    startsFrom: startsFrom.toISOString(),
+    startsTo: startsTo.toISOString(),
+  }).expect(200);
+
+  expect(response.body.events).toEqual([
+    expect.objectContaining({ id: lower.id }),
+    expect.objectContaining({ id: upper.id }),
+  ]);
+});
