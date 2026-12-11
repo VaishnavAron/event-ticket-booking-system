@@ -19,6 +19,7 @@ const freeEventInput = {
   ticketPrice: "0.00",
   availableSeats: 0,
 };
+const duplicateCode = `duplicate-event-${randomUUID()}`;
 let adminToken: string;
 let testDatabaseVerified = false;
 
@@ -37,7 +38,7 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (testDatabaseVerified) {
-      const codes = [eventInput.eventCode, freeEventInput.eventCode].flatMap((code) => [
+      const codes = [eventInput.eventCode, freeEventInput.eventCode, duplicateCode].flatMap((code) => [
         code,
         code.toUpperCase(),
         `  ${code}  `,
@@ -107,4 +108,22 @@ test.each([
   });
   expect(stored.ticketPrice.toFixed(2)).toBe(input.ticketPrice);
   expect(response.body).toEqual({ event: { ...input, id: stored.id, eventCode, startsAt } });
+});
+
+test("rejects a duplicate normalized event code and keeps one event", async () => {
+  await request(app)
+    .post("/api/events")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({ ...eventInput, eventCode: duplicateCode.toUpperCase() })
+    .expect(201);
+
+  const response = await request(app)
+    .post("/api/events")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({ ...eventInput, eventCode: `  ${duplicateCode}  ` })
+    .expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "EVENT_CODE_EXISTS", details: [] });
+  const count = await prisma.event.count({ where: { eventCode: duplicateCode.toUpperCase() } });
+  expect(count).toBe(1);
 });
