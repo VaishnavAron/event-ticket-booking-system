@@ -14,11 +14,17 @@ enum Role {
   ADMIN
 }
 
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
   id           String @id @default(uuid()) @db.Uuid
   email        String @unique
   passwordHash String
   role         Role   @default(USER)
+  bookings     Booking[]
 }
 
 model Event {
@@ -30,4 +36,21 @@ model Event {
   startsAt       DateTime @db.Timestamptz(3)
   ticketPrice    Decimal  @db.Decimal(18, 2)
   availableSeats Int
+  bookings       Booking[]
+}
+
+model Booking {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
+  eventId     String        @db.Uuid
+  tickets     Int
+  ticketPrice Decimal       @db.Decimal(18, 2)
+  totalPrice  Decimal       @db.Decimal(28, 2)
+  bookedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  status      BookingStatus @default(CONFIRMED)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Restrict, map: "Booking_eventId_fkey")
+
+  @@index([eventId])
+  @@index([userId, bookedAt])
 }

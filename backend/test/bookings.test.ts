@@ -1,0 +1,79 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import request from "supertest";
+import { app } from "../src/app";
+import { issueAccessToken } from "../src/auth/access-token";
+import { prisma } from "../src/db/prisma";
+
+const eventIds: string[] = [];
+const userIds: string[] = [];
+let testDatabaseVerified = false;
+
+beforeAll(async () => {
+  const identity = await prisma.$queryRaw`
+    SELECT current_database() AS database, current_user AS username
+  `;
+  expect(identity).toEqual([{ database: "tickets_test", username: "tickets_test" }]);
+  await prisma.booking.count();
+  testDatabaseVerified = true;
+  process.env.JWT_SECRET = randomBytes(32).toString("hex");
+});
+
+afterAll(async () => {
+  try {
+    if (testDatabaseVerified) {
+      await prisma.booking.deleteMany({ where: { eventId: { in: eventIds } } });
+      await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+});
+
+async function addUser() {
+  const id = randomUUID();
+  userIds.push(id);
+  await prisma.user.create({
+    data: { id, email: `booking-${id}@example.com`, passwordHash: "unused-in-booking-fixtures" },
+  });
+  return { id, token: issueAccessToken(id, "USER") };
+}
+
+function addEvent(availableSeats: number, startsAt = new Date(Date.now() + 3_600_000)) {
+  const id = randomUUID();
+  eventIds.push(id);
+  return prisma.event.create({
+    data: {
+      id,
+      eventCode: `BOOK-${id.toUpperCase()}`,
+      name: "Concert",
+      venue: "City Hall",
+      category: "concert",
+      startsAt,
+      ticketPrice: "9007199254740993.01",
+      availableSeats,
+    },
+  });
+}
+
+function bookRequest(eventId: string, token: string, tickets: number) {
+  return request(app)
+    .post(`/api/events/${eventId}/book`)
+    .set("Authorization", `Bearer ${token}`)
+    .send({ tickets });
+}
+
+test("rejects zero tickets without changing inventory or creating a booking", async () => {
+  const user = await addUser();
+  const event = await addEvent(5);
+
+  const response = await bookRequest(event.id, user.token, 0).expect(400);
+
+  expect(response.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([expect.objectContaining({ field: "tickets" })]),
+  });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(stored.availableSeats).toBe(5);
+  expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
+});
