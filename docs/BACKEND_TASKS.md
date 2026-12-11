@@ -220,15 +220,19 @@ Reuse create validation and admin middleware; preserve full-update contract.
 
 Verification: three single-test RED/GREEN cycles and one already-passing regression test for rejecting direct seat changes. The feature-boundary run passed 61 tests across 11 suites, and type checking passed.
 
+User verification after Feature 7: Vaishnav independently ran the full regression suite. All 61 tests across 11 suites passed in 13.235 seconds.
+
 ### Feature 8 — Delete event (3 tests)
 
 DELETE /api/events/:id — ADMIN only.
 
-- [ ] Delete event without bookings: 204 and record removed.
-- [ ] Missing event returns 404.
-- [ ] Once Booking exists, reject deletion with booking history with 409 if approved.
+- [x] Delete event without bookings: 204 and record removed.
+- [x] Missing event returns 404.
+- [ ] Once Booking exists, verify a real booking blocks deletion with 409 and preserves both records.
 
-History restriction is a contract proposal, not explicit PDF wording. Obtain user approval; preserve booking history and foreign-key integrity.
+Vaishnav approved the booking-history restriction. The API maps a simulated `Booking_eventId_fkey` violation to `409 EVENT_HAS_BOOKINGS`. When introducing the Booking model, define its Event relation with `onDelete: Restrict` and map the foreign key to `Booking_eventId_fkey` so both confirmed and cancelled bookings block deletion. The real-booking integration test remains pending.
+
+Verification: three single-test RED/GREEN cycles, including the simulated persistence failure. The feature-boundary run passed 64 tests across 12 suites, and type checking passed.
 
 ### Feature 9 — Add seats (3 tests)
 
