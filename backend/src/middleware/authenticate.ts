@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import { verifyAccessToken } from "../auth/access-token";
 import type { Role } from "../generated/prisma/client";
 
 export interface AuthenticatedUser {
@@ -26,23 +26,9 @@ export function authenticate(request: Request, response: Response, next: NextFun
     return;
   }
 
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("JWT_SECRET is required to verify access tokens.");
-  }
-
-  let claims: string | JwtPayload;
-  try {
-    claims = jwt.verify(token, secret, { algorithms: ["HS256"] });
-  } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      sendUnauthenticated(response);
-      return;
-    }
-    throw error;
-  }
-
+  const claims = verifyAccessToken(token);
   if (
+    claims === null ||
     typeof claims === "string" ||
     typeof claims.sub !== "string" ||
     claims.sub.length === 0 ||

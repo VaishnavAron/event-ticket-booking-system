@@ -1,10 +1,9 @@
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import { prisma } from "../db/prisma";
 import { Prisma, type Role } from "../generated/prisma/client";
+import { issueAccessToken } from "./access-token";
 
 const passwordHashRounds = 12;
-const accessTokenLifetimeSeconds = 60 * 60;
 // This hash belongs to no user. It keeps a bcrypt comparison on the unknown-email path.
 const unknownUserPasswordHash = "$2b$12$iB2wIO0Qmxoihh4ExjbW8eaS0gRm0WSLQ/eKOfncoRiyYVCm5SI/W";
 
@@ -62,17 +61,7 @@ export async function loginUser(email: string, password: string) {
     return null;
   }
 
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("JWT_SECRET is required to issue access tokens.");
-  }
-
   const { id, role } = account;
-  const accessToken = jwt.sign({ role }, secret, {
-    algorithm: "HS256",
-    subject: id,
-    expiresIn: accessTokenLifetimeSeconds,
-  });
-
+  const accessToken = issueAccessToken(id, role);
   return { accessToken, user: { id, email: account.email, role } };
 }
