@@ -76,3 +76,14 @@ test("matches a venue substring without regard to case", async () => {
 
   expect(response.body.events).toEqual([expect.objectContaining({ id: matching.id })]);
 });
+
+test("matches an exact category without regard to case", async () => {
+  const tag = randomUUID();
+  const matching = await addEvent({ category: `Concert_${tag}` });
+  await addEvent({ category: `Concert_${tag} Special` });
+  await addEvent({ category: `ConcertX${tag}` });
+
+  const response = await search({ category: `cOnCeRt_${tag}` }).expect(200);
+
+  expect(response.body.events).toEqual([expect.objectContaining({ id: matching.id })]);
+});
