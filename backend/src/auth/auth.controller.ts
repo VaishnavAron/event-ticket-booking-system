@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { registerUser } from "./auth.service";
 
-const registrationBody = z.object({
+const registrationBody = z.strictObject({
   email: z
     .string({ error: "Email is required and must be a string." })
     .pipe(z.email({ error: "Enter a valid email address." })),
