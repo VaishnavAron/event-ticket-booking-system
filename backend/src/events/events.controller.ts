@@ -19,6 +19,17 @@ export async function create(request: Request, response: Response): Promise<void
   }
 
   const event = await createEvent(result.data);
+  if (event === null) {
+    response.status(409).json({
+      error: {
+        code: "EVENT_CODE_EXISTS",
+        message: "This event code is already in use.",
+        details: [],
+      },
+    });
+    return;
+  }
+
   response.status(201).json({
     event: { ...event, ticketPrice: event.ticketPrice.toFixed(2) },
   });
