@@ -228,9 +228,9 @@ DELETE /api/events/:id — ADMIN only.
 
 - [x] Delete event without bookings: 204 and record removed.
 - [x] Missing event returns 404.
-- [ ] Once Booking exists, verify a real booking blocks deletion with 409 and preserves both records.
+- [x] Verify a real booking blocks deletion with 409 and preserves both records.
 
-Vaishnav approved the booking-history restriction. The API maps a simulated `Booking_eventId_fkey` violation to `409 EVENT_HAS_BOOKINGS`. When introducing the Booking model, define its Event relation with `onDelete: Restrict` and map the foreign key to `Booking_eventId_fkey` so both confirmed and cancelled bookings block deletion. The real-booking integration test remains pending.
+Vaishnav approved the booking-history restriction. The Booking model uses `onDelete: Restrict` on `Booking_eventId_fkey`. During Feature 10, a real PostgreSQL integration test verified that a cancelled booking blocks event deletion with `409 EVENT_HAS_BOOKINGS` and preserves both records.
 
 Verification: three single-test RED/GREEN cycles, including the simulated persistence failure. The feature-boundary run passed 64 tests across 12 suites, and type checking passed.
 
@@ -248,18 +248,22 @@ Validate all positive integer requirements, including zero, fractional, missing 
 
 Verification: two single-test RED/GREEN cycles and one already-passing negative-quantity regression case. The full event-management run passed 67 tests across 13 suites. Type checking and build passed, and the coverage run measured 89.65% line coverage.
 
+User verification after Feature 9: Vaishnav independently ran the full regression suite. All 67 tests across 13 suites passed in 15.156 seconds.
+
 ### Feature 10 — Book tickets (6 tests)
 
 POST /api/events/:id/book — authenticated.
 
-- [ ] Successful booking of exactly remaining seats: verify inventory, persistent user/event association, quantity, decimal historical total, timestamp and CONFIRMED status.
-- [ ] Reject zero quantity without mutation.
-- [ ] Reject insufficient seats without mutation.
-- [ ] Reject past event without mutation.
-- [ ] Concurrent requests cannot oversell; assert final inventory and booking records.
-- [ ] Booking-write failure rolls back inventory change.
+- [x] Successful booking of exactly remaining seats: verify inventory, persistent user/event association, quantity, decimal historical total, timestamp and CONFIRMED status.
+- [x] Reject zero quantity without mutation.
+- [x] Reject insufficient seats without mutation.
+- [x] Reject past event without mutation.
+- [x] Concurrent requests cannot oversell; assert final inventory and booking records.
+- [x] Booking-write failure rolls back inventory change.
 
 Introduce Booking model and migration: id, userId, eventId, tickets, totalPrice, bookedAt, status (CONFIRMED/CANCELLED). Use foreign keys, decimal money and appropriate constraints. Validate positive integer quantities (including negative, fractional, missing and nonnumeric), sold-out and missing event (404). Booking creation and inventory reduction must be atomic. Explain concurrency-safe update/locking strategy before implementation; unprotected read then write is insufficient. Preserve historical total after price changes.
+
+Verification: four single-test RED/GREEN cycles plus passing concurrency and rollback regression cases. The PostgreSQL transaction locks the event, conditionally decrements seats, and inserts the booking with the exact purchase price and total. The deferred real-booking deletion case also passed. The feature-boundary run passed 74 tests across 14 suites, type checking and Prisma validation.
 
 ### Feature 11 — My bookings (3 tests)
 
