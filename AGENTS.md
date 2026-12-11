@@ -35,12 +35,12 @@ When the user explicitly authorizes a feature from docs/BACKEND_TASKS.md, the ag
 
 The authorization applies only to that feature.
 
-Use the minimum meaningful test groups in the roadmap. Keep distinct business behaviours in separate cycles, parameterize related input variations, and combine response and persistence assertions where practical. Preserve existing tests and all contract behaviours. Record deferred test coverage without marking it complete.
+Use the reduced test scope in the roadmap. Introduce exactly one new test case at a time. Multiple assertions may verify one coherent outcome in that case. Apply this rule to parameterized tests as well. Preserve existing tests and implement all mandatory requirements. Record deferred test coverage without marking it complete.
 
 For each cycle:
 
-1. Introduce the next behaviour through a test.
-2. Verify genuine RED by running the new test and checking that the failure comes from the missing behaviour. If it already passes, report regression coverage and preserve the actual history.
+1. Introduce one test case for the next behaviour.
+2. Run it and verify exactly one intended failure before committing RED. If it already passes, retain it as regression coverage and preserve the actual history.
 3. Commit the failing test with the expected behaviour, expected and actual results, and actual passing and failing test counts.
 4. Implement the minimum clean solution.
 5. Run the full regression suite and verify GREEN. Preserve existing test assertions.
@@ -56,6 +56,6 @@ Give each commit a descriptive subject and a meaningful explanation. Use `git co
 
 At the feature boundary, update `docs/BACKEND_TASKS.md` with verified items and commit it separately from application TDD commits. Run type checking. Run the build and coverage at the end of event management and final backend acceptance, or earlier when warranted.
 
-Review the feature for meaningful refactoring and stop at the boundary. Keep the report short: completed groups, RED and GREEN hashes and actual counts, important decisions, deferred tests, and blockers. Report the checks actually run. Include full commit messages only when requested.
+Review the feature for meaningful refactoring and stop at the boundary. Keep the report short: completed cases, RED and GREEN hashes and actual counts, important decisions, deferred tests, and blockers. Report the checks actually run. Include full commit messages only when requested.
 
 Never claim that the user manually reviewed or executed work performed by the agent.

@@ -166,7 +166,7 @@ Test middleware through an appropriate test route or the first real protected en
 
 User verification after Feature 3: Vaishnav independently ran `npm test -- --runInBand`; 39 tests passed across 7 suites in 16.119 seconds. This records test execution, not a completed source-code review.
 
-### Feature 4 — Create event (completed, reported by Codex)
+### Feature 4 — Create event (completed)
 
 POST /api/events — ADMIN only.
 
@@ -175,7 +175,7 @@ POST /api/events — ADMIN only.
 - [x] Duplicate normalized code returns 409.
 - [x] Real route access: missing token 401, USER 403.
 
-Codex reported 48 passing tests across 8 suites, typecheck and Prisma validation passed, no pending test migrations. Four RED/GREEN groups were used (9200f3f/96e6259, f51a2c9/837cd30, 56609ae/50aece1, 997d4d2/c41d14a); refactor 538ab45 and docs 4881bec. Preserve history. User's independent 39-test baseline applies to Feature 3, not Feature 4.
+Codex reported 48 passing tests across 8 suites, type checking and Prisma validation passed, and no pending test migrations. Four RED/GREEN groups were used (9200f3f/96e6259, f51a2c9/837cd30, 56609ae/50aece1, 997d4d2/c41d14a), followed by refactor 538ab45 and docs 4881bec. Vaishnav independently confirmed that all 48 tests passed after Feature 4.
 
 ### Feature 5 — List upcoming events (3 tests)
 
