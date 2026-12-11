@@ -66,3 +66,13 @@ test("matches a literal name substring without regard to case", async () => {
     expect.objectContaining({ id: matching.id, name: matching.name }),
   ]);
 });
+
+test("matches a venue substring without regard to case", async () => {
+  const tag = randomUUID();
+  const matching = await addEvent({ venue: `The CiTy Hall ${tag} Annex` });
+  await addEvent({ venue: `The City Theatre ${tag}` });
+
+  const response = await search({ venue: `city HALL ${tag}` }).expect(200);
+
+  expect(response.body.events).toEqual([expect.objectContaining({ id: matching.id })]);
+});
