@@ -265,15 +265,19 @@ Introduce Booking model and migration: id, userId, eventId, tickets, totalPrice,
 
 Verification: four single-test RED/GREEN cycles plus passing concurrency and rollback regression cases. The PostgreSQL transaction locks the event, conditionally decrements seats, and inserts the booking with the exact purchase price and total. The deferred real-booking deletion case also passed. The feature-boundary run passed 74 tests across 14 suites, type checking and Prisma validation.
 
+User verification after Feature 10: Vaishnav independently ran the full regression suite. All 74 tests across 14 suites passed in 22.8 seconds.
+
 ### Feature 11 — My bookings (3 tests)
 
 GET /api/bookings/me — authenticated.
 
-- [ ] Return own confirmed/cancelled bookings with event summary, quantity, historical total after price change, timestamp and status.
-- [ ] Exclude other users' bookings.
-- [ ] Order newest first.
+- [x] Return own confirmed/cancelled bookings with event summary, quantity, historical total after price change, timestamp and status.
+- [x] Exclude other users' bookings.
+- [x] Order newest first.
 
 Return empty array for users without bookings; never trust client-supplied user ID.
+
+Verification: two single-test RED/GREEN cycles and one already-passing ownership regression. The final regression passed 77 tests across 14 suites, and type checking passed.
 
 ### Feature 12 — Cancel booking (5 tests)
 
