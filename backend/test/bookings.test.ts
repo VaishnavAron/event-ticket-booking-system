@@ -4,7 +4,7 @@ import { app } from "../src/app";
 import { issueAccessToken } from "../src/auth/access-token";
 import { bookTickets } from "../src/bookings/bookings.service";
 import { prisma } from "../src/db/prisma";
-import type { Role } from "../src/generated/prisma/client";
+import type { BookingStatus, Event, Role } from "../src/generated/prisma/client";
 
 const eventIds: string[] = [];
 const userIds: string[] = [];
@@ -197,4 +197,68 @@ test("a real cancelled booking blocks event deletion and preserves both records"
   expect(await prisma.event.findUnique({ where: { id: event.id } })).not.toBeNull();
   expect(await prisma.booking.findUnique({ where: { id: booking.id } }))
     .toMatchObject({ eventId: event.id, status: "CANCELLED" });
+});
+
+function addBooking(
+  userId: string,
+  event: Event,
+  bookedAt: Date,
+  status: BookingStatus = "CONFIRMED",
+  tickets = 1,
+) {
+  return prisma.booking.create({
+    data: {
+      userId,
+      eventId: event.id,
+      tickets,
+      ticketPrice: event.ticketPrice,
+      totalPrice: event.ticketPrice.mul(tickets),
+      bookedAt,
+      status,
+    },
+  });
+}
+
+function myBookingsRequest(token: string) {
+  return request(app).get("/api/bookings/me").set("Authorization", `Bearer ${token}`);
+}
+
+test("returns confirmed and cancelled bookings with current event details and historical totals", async () => {
+  const user = await addUser();
+  const event = await addEvent(5);
+  const confirmedAt = new Date("2027-01-05T15:00:00.000Z");
+  const cancelledAt = new Date("2027-01-04T15:00:00.000Z");
+  const confirmed = await addBooking(user.id, event, confirmedAt, "CONFIRMED", 2);
+  const cancelled = await addBooking(user.id, event, cancelledAt, "CANCELLED");
+  const current = await prisma.event.update({
+    where: { id: event.id },
+    data: { name: "Evening Concert", startsAt: new Date(event.startsAt.getTime() + 3_600_000), ticketPrice: "825.00" },
+  });
+
+  const response = await myBookingsRequest(user.token).expect(200);
+
+  const eventSummary = { id: current.id, name: current.name, startsAt: current.startsAt.toISOString() };
+  expect(response.body).toEqual({
+    bookings: expect.arrayContaining([
+      {
+        id: confirmed.id,
+        userId: user.id,
+        event: eventSummary,
+        tickets: 2,
+        totalPrice: "18014398509481986.02",
+        bookedAt: confirmedAt.toISOString(),
+        status: "CONFIRMED",
+      },
+      {
+        id: cancelled.id,
+        userId: user.id,
+        event: eventSummary,
+        tickets: 1,
+        totalPrice: "9007199254740993.01",
+        bookedAt: cancelledAt.toISOString(),
+        status: "CANCELLED",
+      },
+    ]),
+  });
+  expect(response.body.bookings).toHaveLength(2);
 });
