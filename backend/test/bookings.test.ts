@@ -262,3 +262,14 @@ test("returns confirmed and cancelled bookings with current event details and hi
   });
   expect(response.body.bookings).toHaveLength(2);
 });
+
+test("returns no bookings if only another user owns a booking", async () => {
+  const caller = await addUser();
+  const otherUser = await addUser();
+  const event = await addEvent(5);
+  await addBooking(otherUser.id, event, new Date("2027-01-05T15:00:00.000Z"));
+
+  const response = await myBookingsRequest(caller.token).expect(200);
+
+  expect(response.body).toEqual({ bookings: [] });
+});
