@@ -1,6 +1,6 @@
 import { prisma } from "../db/prisma";
 import { isUniqueConstraintViolation } from "../db/unique-constraint";
-import type { Event, Prisma } from "../generated/prisma/client";
+import { Prisma, type Event } from "../generated/prisma/client";
 import type { CreateEventInput, EventSearchFilters, UpdateEventInput } from "./events.schema";
 
 export async function createEvent(input: CreateEventInput) {
@@ -15,7 +15,10 @@ export async function createEvent(input: CreateEventInput) {
   }
 }
 
-type UpdateEventResult = { status: "updated"; event: Event } | { status: "duplicateCode" };
+type UpdateEventResult =
+  | { status: "updated"; event: Event }
+  | { status: "duplicateCode" }
+  | { status: "notFound" };
 
 export async function updateEvent(id: string, input: UpdateEventInput): Promise<UpdateEventResult> {
   try {
@@ -24,6 +27,10 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
   } catch (error) {
     if (isUniqueConstraintViolation(error, "Event_eventCode_key", "eventCode")) {
       return { status: "duplicateCode" };
+    }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return { status: "notFound" };
     }
 
     throw error;

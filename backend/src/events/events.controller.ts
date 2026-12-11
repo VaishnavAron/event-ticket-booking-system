@@ -66,6 +66,17 @@ export async function update(request: Request, response: Response): Promise<void
     return;
   }
 
+  if (result.status === "notFound") {
+    response.status(404).json({
+      error: {
+        code: "NOT_FOUND",
+        message: "Event not found.",
+        details: [],
+      },
+    });
+    return;
+  }
+
   response.status(200).json({ event: toEventResource(result.event) });
 }
 
