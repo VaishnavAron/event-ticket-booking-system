@@ -14,6 +14,6 @@ export async function createEvent(input: CreateEventInput) {
   }
 }
 
-export function listEvents() {
-  return prisma.event.findMany();
+export function listUpcomingEvents() {
+  return prisma.event.findMany({ where: { startsAt: { gt: new Date() } } });
 }
