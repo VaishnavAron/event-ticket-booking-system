@@ -80,3 +80,9 @@ test("rejects a negative seat addition without changing inventory", async () => 
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
   expect(stored.availableSeats).toBe(original.availableSeats);
 });
+
+test("returns 404 when adding seats to a missing event", async () => {
+  const response = await addSeatsRequest(randomUUID(), 1).expect(404);
+
+  expect(response.body.error).toMatchObject({ code: "NOT_FOUND", details: [] });
+});
