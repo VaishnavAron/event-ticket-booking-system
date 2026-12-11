@@ -15,3 +15,9 @@ export const createEventBody = z.strictObject({
 });
 
 export type CreateEventInput = z.infer<typeof createEventBody>;
+
+export const searchEventQuery = z.strictObject({
+  name: z.string().min(1).optional(),
+});
+
+export type EventSearchFilters = z.infer<typeof searchEventQuery>;

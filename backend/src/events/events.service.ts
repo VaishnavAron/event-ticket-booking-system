@@ -1,6 +1,7 @@
 import { prisma } from "../db/prisma";
 import { isUniqueConstraintViolation } from "../db/unique-constraint";
-import type { CreateEventInput } from "./events.schema";
+import type { Prisma } from "../generated/prisma/client";
+import type { CreateEventInput, EventSearchFilters } from "./events.schema";
 
 export async function createEvent(input: CreateEventInput) {
   try {
@@ -14,9 +15,18 @@ export async function createEvent(input: CreateEventInput) {
   }
 }
 
-export function listUpcomingEvents() {
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+export function listUpcomingEvents(filters: EventSearchFilters = {}) {
+  const where: Prisma.EventWhereInput = { startsAt: { gt: new Date() } };
+  if (filters.name !== undefined) {
+    where.name = { contains: escapeLikePattern(filters.name), mode: "insensitive" };
+  }
+
   return prisma.event.findMany({
-    where: { startsAt: { gt: new Date() } },
+    where,
     orderBy: { startsAt: "asc" },
   });
 }
