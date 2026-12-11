@@ -273,3 +273,15 @@ test("returns no bookings if only another user owns a booking", async () => {
 
   expect(response.body).toEqual({ bookings: [] });
 });
+
+test("returns the user's bookings newest first by booking date", async () => {
+  const user = await addUser();
+  const event = await addEvent(5);
+  const older = await addBooking(user.id, event, new Date("2027-01-04T15:00:00.000Z"));
+  const newer = await addBooking(user.id, event, new Date("2027-01-05T15:00:00.000Z"));
+
+  const response = await myBookingsRequest(user.token).expect(200);
+
+  expect(response.body.bookings.map((booking: { id: string }) => booking.id))
+    .toEqual([newer.id, older.id]);
+});
