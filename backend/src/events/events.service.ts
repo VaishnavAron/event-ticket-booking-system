@@ -37,6 +37,10 @@ export async function updateEvent(id: string, input: UpdateEventInput): Promise<
   }
 }
 
+export function deleteEvent(id: string) {
+  return prisma.event.delete({ where: { id } });
+}
+
 function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
