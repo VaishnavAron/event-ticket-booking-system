@@ -39,5 +39,16 @@ export async function register(request: Request, response: Response): Promise<vo
   const { email, password } = result.data;
   const user = await registerUser(email, password);
 
+  if (user === null) {
+    response.status(409).json({
+      error: {
+        code: "EMAIL_ALREADY_REGISTERED",
+        message: "This email is already registered.",
+        details: [],
+      },
+    });
+    return;
+  }
+
   response.status(201).json({ user });
 }

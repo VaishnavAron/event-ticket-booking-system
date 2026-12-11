@@ -1,13 +1,40 @@
 import bcrypt from "bcrypt";
 import { prisma } from "../db/prisma";
+import { Prisma } from "../generated/prisma/client";
 
 const passwordHashRounds = 12;
+
+function isDuplicateEmail(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+    return false;
+  }
+
+  const adapterError = error.meta?.driverAdapterError as
+    | { cause?: { constraint?: { index?: string; fields?: string[] } } }
+    | undefined;
+  const constraint = adapterError?.cause?.constraint;
+
+  if (constraint?.index !== undefined) {
+    return constraint.index === "User_email_key";
+  }
+
+  const fields = constraint?.fields ?? error.meta?.target;
+  return Array.isArray(fields) && fields.length === 1 && fields[0] === "email";
+}
 
 export async function registerUser(email: string, password: string) {
   const passwordHash = await bcrypt.hash(password, passwordHashRounds);
 
-  return prisma.user.create({
-    data: { email, passwordHash },
-    select: { id: true, email: true, role: true },
-  });
+  try {
+    return await prisma.user.create({
+      data: { email, passwordHash },
+      select: { id: true, email: true, role: true },
+    });
+  } catch (error) {
+    if (isDuplicateEmail(error)) {
+      return null;
+    }
+
+    throw error;
+  }
 }
