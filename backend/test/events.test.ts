@@ -12,9 +12,11 @@ const eventInput = {
   ticketPrice: "750.25",
   availableSeats: 45,
 };
+let adminToken: string;
 
 beforeAll(() => {
   process.env.JWT_SECRET = randomBytes(32).toString("hex");
+  adminToken = issueAccessToken(randomUUID(), "ADMIN");
 });
 
 test.each([
@@ -29,4 +31,22 @@ test.each([
   const response = await call.expect(status);
 
   expect(response.body.error).toMatchObject({ code, details: [] });
+});
+
+test.each([
+  { reason: "missing name", field: "name", input: { name: undefined } },
+  { reason: "negative price", field: "ticketPrice", input: { ticketPrice: "-1.00" } },
+  { reason: "fractional seats", field: "availableSeats", input: { availableSeats: 1.5 } },
+  { reason: "negative seats", field: "availableSeats", input: { availableSeats: -1 } },
+])("returns 400 for $reason", async ({ field, input }) => {
+  const response = await request(app)
+    .post("/api/events")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({ ...eventInput, ...input })
+    .expect(400);
+
+  expect(response.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([expect.objectContaining({ field })]),
+  });
 });
