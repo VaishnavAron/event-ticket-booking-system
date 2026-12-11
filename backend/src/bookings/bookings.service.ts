@@ -5,7 +5,6 @@ interface LockedEvent {
   id: string;
   name: string;
   startsAt: Date;
-  availableSeats: number;
 }
 
 interface PurchasePrice {
@@ -17,7 +16,7 @@ export function bookTickets(eventId: string, userId: string, tickets: number) {
   return prisma.$transaction(async (transaction) => {
     // Lock first so the database checks the cutoff after any wait on this event.
     const [lockedEvent] = await transaction.$queryRaw<LockedEvent[]>`
-      SELECT "id", "name", "startsAt", "availableSeats"
+      SELECT "id", "name", "startsAt"
       FROM "Event"
       WHERE "id" = ${eventId}::uuid
       FOR NO KEY UPDATE
@@ -35,11 +34,16 @@ export function bookTickets(eventId: string, userId: string, tickets: number) {
       RETURNING "ticketPrice", "ticketPrice" * ${tickets}::integer AS "totalPrice"
     `;
     if (!price) {
-      if (lockedEvent.availableSeats < tickets) {
-        return { status: "insufficientSeats" } as const;
+      const [cutoff] = await transaction.$queryRaw<{ started: boolean }[]>`
+        SELECT "startsAt" <= clock_timestamp() AS "started"
+        FROM "Event"
+        WHERE "id" = ${eventId}::uuid
+      `;
+      if (cutoff.started) {
+        return { status: "eventStarted" } as const;
       }
 
-      throw new Error("Unable to reserve seats for this event.");
+      return { status: "insufficientSeats" } as const;
     }
 
     const booking = await transaction.booking.create({

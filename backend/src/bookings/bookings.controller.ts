@@ -39,6 +39,13 @@ export async function book(request: Request, response: Response): Promise<void> 
     return;
   }
 
+  if (result.status === "eventStarted") {
+    response.status(409).json({
+      error: { code: "EVENT_STARTED", message: "This event has already started.", details: [] },
+    });
+    return;
+  }
+
   const { booking, event } = result;
   response.status(201).json({
     booking: {
