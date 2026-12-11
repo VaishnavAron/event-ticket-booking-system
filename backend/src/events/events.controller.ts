@@ -21,6 +21,16 @@ function sendValidationError(response: Response, error: ZodError): void {
   });
 }
 
+function sendEventCodeConflict(response: Response): void {
+  response.status(409).json({
+    error: {
+      code: "EVENT_CODE_EXISTS",
+      message: "This event code is already in use.",
+      details: [],
+    },
+  });
+}
+
 export async function create(request: Request, response: Response): Promise<void> {
   const result = createEventBody.safeParse(request.body ?? {});
   if (!result.success) {
@@ -30,13 +40,7 @@ export async function create(request: Request, response: Response): Promise<void
 
   const event = await createEvent(result.data);
   if (event === null) {
-    response.status(409).json({
-      error: {
-        code: "EVENT_CODE_EXISTS",
-        message: "This event code is already in use.",
-        details: [],
-      },
-    });
+    sendEventCodeConflict(response);
     return;
   }
 
@@ -56,8 +60,13 @@ export async function update(request: Request, response: Response): Promise<void
     return;
   }
 
-  const event = await updateEvent(params.data.id, body.data);
-  response.status(200).json({ event: toEventResource(event) });
+  const result = await updateEvent(params.data.id, body.data);
+  if (result.status === "duplicateCode") {
+    sendEventCodeConflict(response);
+    return;
+  }
+
+  response.status(200).json({ event: toEventResource(result.event) });
 }
 
 export async function list(_request: Request, response: Response): Promise<void> {

@@ -1,6 +1,6 @@
 import { prisma } from "../db/prisma";
 import { isUniqueConstraintViolation } from "../db/unique-constraint";
-import type { Prisma } from "../generated/prisma/client";
+import type { Event, Prisma } from "../generated/prisma/client";
 import type { CreateEventInput, EventSearchFilters, UpdateEventInput } from "./events.schema";
 
 export async function createEvent(input: CreateEventInput) {
@@ -15,8 +15,19 @@ export async function createEvent(input: CreateEventInput) {
   }
 }
 
-export function updateEvent(id: string, input: UpdateEventInput) {
-  return prisma.event.update({ where: { id }, data: input });
+type UpdateEventResult = { status: "updated"; event: Event } | { status: "duplicateCode" };
+
+export async function updateEvent(id: string, input: UpdateEventInput): Promise<UpdateEventResult> {
+  try {
+    const event = await prisma.event.update({ where: { id }, data: input });
+    return { status: "updated", event };
+  } catch (error) {
+    if (isUniqueConstraintViolation(error, "Event_eventCode_key", "eventCode")) {
+      return { status: "duplicateCode" };
+    }
+
+    throw error;
+  }
 }
 
 function escapeLikePattern(value: string): string {
