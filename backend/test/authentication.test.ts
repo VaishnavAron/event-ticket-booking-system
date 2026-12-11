@@ -3,6 +3,7 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { authenticate } from "../src/middleware/authenticate";
+import { requireAdmin } from "../src/middleware/authorize";
 
 const secret = randomBytes(32).toString("hex");
 const userId = randomUUID();
@@ -28,7 +29,7 @@ const app = express();
 app.get("/protected", authenticate, (_request, response) => {
   response.json(response.locals.user ?? null);
 });
-app.get("/admin", authenticate, (_request, response) => {
+app.get("/admin", authenticate, requireAdmin, (_request, response) => {
   response.json(response.locals.user ?? null);
 });
 
