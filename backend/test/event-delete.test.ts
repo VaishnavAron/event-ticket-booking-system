@@ -3,6 +3,7 @@ import request from "supertest";
 import { app } from "../src/app";
 import { issueAccessToken } from "../src/auth/access-token";
 import { prisma } from "../src/db/prisma";
+import { Prisma } from "../src/generated/prisma/client";
 
 const fixtureIds: string[] = [];
 let adminToken: string;
@@ -59,4 +60,30 @@ test("returns 404 when deleting an event that does not exist", async () => {
   const response = await deleteRequest(randomUUID()).expect(404);
 
   expect(response.body.error).toMatchObject({ code: "NOT_FOUND", details: [] });
+});
+
+test("maps a simulated booking foreign-key violation to 409", async () => {
+  const id = randomUUID();
+  const error = new Prisma.PrismaClientKnownRequestError("Booking foreign key blocked deletion.", {
+    code: "P2003",
+    clientVersion: Prisma.prismaVersion.client,
+    meta: {
+      driverAdapterError: {
+        cause: {
+          kind: "ForeignKeyConstraintViolation",
+          constraint: { index: "Booking_eventId_fkey" },
+        },
+      },
+    },
+  });
+  const deletion = jest.spyOn(prisma.event, "delete").mockRejectedValueOnce(error);
+
+  try {
+    const response = await deleteRequest(id).expect(409);
+
+    expect(response.body.error).toMatchObject({ code: "EVENT_HAS_BOOKINGS", details: [] });
+    expect(deletion).toHaveBeenCalledWith({ where: { id } });
+  } finally {
+    deletion.mockRestore();
+  }
 });
