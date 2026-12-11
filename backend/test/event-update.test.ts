@@ -101,3 +101,14 @@ test("rejects a direct inventory overwrite without changing the event", async ()
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
   expect(stored).toEqual(original);
 });
+
+test("returns 404 when updating an event that does not exist", async () => {
+  const missingId = randomUUID();
+  fixtureIds.push(missingId);
+
+  const response = await updateRequest(missingId)
+    .send({ ...editableFields, eventCode: `UPDATE-${randomUUID()}` })
+    .expect(404);
+
+  expect(response.body.error).toMatchObject({ code: "NOT_FOUND", details: [] });
+});
