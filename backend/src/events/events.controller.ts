@@ -1,28 +1,11 @@
 import type { Request, Response } from "express";
-import type { ZodError } from "zod";
 import type { Event } from "../generated/prisma/client";
+import { sendValidationDetails, sendValidationError } from "../middleware/validation-error";
 import { addSeatsBody, createEventBody, eventIdParams, searchEventQuery, updateEventBody } from "./events.schema";
 import { createEvent, deleteEvent, incrementEventSeats, listUpcomingEvents, updateEvent } from "./events.service";
 
 function toEventResource(event: Event) {
   return { ...event, ticketPrice: event.ticketPrice.toFixed(2) };
-}
-
-function sendValidationError(response: Response, error: ZodError): void {
-  sendValidationDetails(response, error.issues.map((issue) => ({
-    field: issue.path.join(".") || "body",
-    message: issue.message,
-  })));
-}
-
-function sendValidationDetails(response: Response, details: { field: string; message: string }[]): void {
-  response.status(400).json({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "Check the submitted fields.",
-      details,
-    },
-  });
 }
 
 function sendEventCodeConflict(response: Response): void {
