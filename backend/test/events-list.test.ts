@@ -81,3 +81,17 @@ test("excludes events that have already started", async () => {
   expect(eventIds).toContain(upcoming.id);
   expect(eventIds).not.toContain(past.id);
 });
+
+test("orders upcoming events by start time", async () => {
+  const now = Date.now();
+  const later = await addEvent(new Date(now + 3 * hour), 12);
+  const earlier = await addEvent(new Date(now + hour), 12);
+
+  const response = await requestUpcomingEvents().expect(200);
+  const fixtureIds = [earlier.id, later.id];
+  const listedIds = response.body.events
+    .map((event: { id: string }) => event.id)
+    .filter((id: string) => fixtureIds.includes(id));
+
+  expect(listedIds).toEqual([earlier.id, later.id]);
+});
