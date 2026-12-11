@@ -285,3 +285,34 @@ test("returns the user's bookings newest first by booking date", async () => {
   expect(response.body.bookings.map((booking: { id: string }) => booking.id))
     .toEqual([newer.id, older.id]);
 });
+
+function cancelRequest(bookingId: string, token: string) {
+  return request(app)
+    .post(`/api/bookings/${bookingId}/cancel`)
+    .set("Authorization", `Bearer ${token}`);
+}
+
+test("lets the owner cancel and restores the seats without changing booking history", async () => {
+  const owner = await addUser();
+  const event = await addEvent(2);
+  const booking = await addBooking(owner.id, event, new Date(), "CONFIRMED", 3);
+  await prisma.event.update({ where: { id: event.id }, data: { ticketPrice: "825.00" } });
+
+  const response = await cancelRequest(booking.id, owner.token).expect(200);
+
+  expect(response.body).toEqual({
+    booking: {
+      id: booking.id,
+      userId: owner.id,
+      event: { id: event.id, name: event.name, startsAt: event.startsAt.toISOString() },
+      tickets: 3,
+      totalPrice: "27021597764222979.03",
+      bookedAt: booking.bookedAt.toISOString(),
+      status: "CANCELLED",
+    },
+  });
+  const storedBooking = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+  expect(storedBooking).toEqual({ ...booking, status: "CANCELLED" });
+  const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(storedEvent.availableSeats).toBe(5);
+});
