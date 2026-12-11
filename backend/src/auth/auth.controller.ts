@@ -6,6 +6,8 @@ import { registerUser } from "./auth.service";
 const registrationBody = z.strictObject({
   email: z
     .string({ error: "Email is required and must be a string." })
+    .trim()
+    .toLowerCase()
     .pipe(z.email({ error: "Enter a valid email address." })),
   password: z
     .string({ error: "Password is required and must be a string." })
