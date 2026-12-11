@@ -111,3 +111,15 @@ test("books exactly the remaining seats and persists the historical purchase pri
   expect(historical.ticketPrice.toFixed(2)).toBe("9007199254740993.01");
   expect(historical.totalPrice.toFixed(2)).toBe("45035996273704965.05");
 });
+
+test("rejects insufficient seats without changing inventory or creating a booking", async () => {
+  const user = await addUser();
+  const event = await addEvent(3);
+
+  const response = await bookRequest(event.id, user.token, 4).expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "INSUFFICIENT_SEATS", details: [] });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(stored.availableSeats).toBe(3);
+  expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
+});
