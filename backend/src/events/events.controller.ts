@@ -107,6 +107,10 @@ export async function addSeats(request: Request, response: Response): Promise<vo
   }
 
   const result = await incrementEventSeats(params.data.id, body.data.seats);
+  if (result.status === "notFound") {
+    sendEventNotFound(response);
+    return;
+  }
   if (result.status === "overflow") {
     sendValidationDetails(response, [{
       field: "seats",

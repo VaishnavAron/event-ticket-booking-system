@@ -63,7 +63,10 @@ export async function deleteEvent(id: string): Promise<"deleted" | "notFound" | 
   }
 }
 
-type IncrementEventSeatsResult = { status: "updated"; event: Event } | { status: "overflow" };
+type IncrementEventSeatsResult =
+  | { status: "updated"; event: Event }
+  | { status: "overflow" }
+  | { status: "notFound" };
 
 export async function incrementEventSeats(id: string, seats: number): Promise<IncrementEventSeatsResult> {
   try {
@@ -73,7 +76,13 @@ export async function incrementEventSeats(id: string, seats: number): Promise<In
     });
     return { status: "updated", event };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2020") {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
+      throw error;
+    }
+    if (error.code === "P2025") {
+      return { status: "notFound" };
+    }
+    if (error.code === "P2020") {
       return { status: "overflow" };
     }
     throw error;
