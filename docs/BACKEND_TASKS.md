@@ -172,12 +172,14 @@ User verification after Feature 3: Vaishnav independently ran `npm test -- --run
 
 POST /api/events — ADMIN only.
 
-- [ ] Valid creation: 201, generated ID, all required fields persisted (including normalized unique code, decimal price and inventory).
-- [ ] Invalid input: parameterize representative missing field, negative price and fractional/negative seats; verify 400.
-- [ ] Duplicate normalized event code: 409.
-- [ ] Real route access: missing token 401 and USER 403; ADMIN success covered above.
+- [x] Valid creation: 201, generated ID, all required fields persisted (including normalized unique code, decimal price and inventory).
+- [x] Invalid input: parameterize representative missing field, negative price and fractional/negative seats; verify 400.
+- [x] Duplicate normalized event code: 409.
+- [x] Real route access: missing token 401 and USER 403; ADMIN success covered above.
 
 Introduce Event model and migration: id, eventCode, name, venue, category, startsAt, ticketPrice, availableSeats. Database unique constraint on eventCode; decimal money; zero price and zero seats valid. Preserve contract validation.
+
+Verification: Codex ran all 48 tests across 8 suites. Creation tests cover a decimal price with inventory and a free event with zero seats. Type checking and Prisma validation passed, with no pending migrations in `tickets_test`. Build and coverage remain scheduled for the event-management boundary.
 
 ### Feature 5 — List upcoming events
 

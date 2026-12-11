@@ -35,7 +35,7 @@ When the user explicitly authorizes a feature from docs/BACKEND_TASKS.md, the ag
 
 The authorization applies only to that feature.
 
-Introduce distinct business behaviours in separate cycles. Group closely related input variations with parameterized tests when appropriate.
+Use the minimum meaningful test groups in the roadmap. Keep distinct business behaviours in separate cycles, parameterize related input variations, and combine response and persistence assertions where practical. Preserve existing tests and all contract behaviours. Record deferred test coverage without marking it complete.
 
 For each cycle:
 
@@ -54,8 +54,8 @@ Do not change the API contract, add major dependencies or introduce unnecessary 
 
 Give each commit a descriptive subject and a meaningful explanation. Use `git commit --cleanup=verbatim`, preserve exactly two empty lines before the AI co-author trailer, and verify the complete message from Git immediately after committing.
 
-Update `docs/BACKEND_TASKS.md` as checklist items are verified. Leave unverified items unchecked. Commit roadmap progress separately from application TDD commits at the feature boundary.
+At the feature boundary, update `docs/BACKEND_TASKS.md` with verified items and commit it separately from application TDD commits. Run type checking. Run the build and coverage at the end of event management and final backend acceptance, or earlier when warranted.
 
-At the feature boundary, review the feature for meaningful refactoring and stop. Report completed and pending checklist items, each RED, GREEN, and REFACTOR stage with actual test results, commit hashes and complete messages, files changed, technical decisions and reasoning, refactoring performed or deferred, final coverage, type checking and build results, and unresolved issues and technical debt.
+Review the feature for meaningful refactoring and stop at the boundary. Keep the report short: completed groups, RED and GREEN hashes and actual counts, important decisions, deferred tests, and blockers. Report the checks actually run. Include full commit messages only when requested.
 
 Never claim that the user manually reviewed or executed work performed by the agent.
