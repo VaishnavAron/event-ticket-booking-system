@@ -89,3 +89,15 @@ test("rejects an update to another event's normalized code without changing the 
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
   expect(stored).toEqual(original);
 });
+
+test("rejects a direct inventory overwrite without changing the event", async () => {
+  const original = await addEvent();
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: original.eventCode, availableSeats: 0 })
+    .expect(400);
+
+  expect(response.body.error).toMatchObject({ code: "VALIDATION_ERROR" });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored).toEqual(original);
+});
