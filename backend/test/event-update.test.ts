@@ -76,3 +76,16 @@ test("updates editable fields while retaining the event ID, code and inventory",
   expect({ ...stored, startsAt: stored.startsAt.toISOString(), ticketPrice: stored.ticketPrice.toFixed(2) })
     .toEqual(expected);
 });
+
+test("rejects an update to another event's normalized code without changing the event", async () => {
+  const original = await addEvent();
+  const occupied = await addEvent();
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: `  ${occupied.eventCode.toLowerCase()}  ` })
+    .expect(409);
+
+  expect(response.body.error).toMatchObject({ code: "EVENT_CODE_EXISTS", details: [] });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored).toEqual(original);
+});
