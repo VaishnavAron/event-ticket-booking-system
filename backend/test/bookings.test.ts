@@ -378,6 +378,21 @@ test("rejects an already cancelled booking without restoring its seats again", a
   expect(storedEvent.availableSeats).toBe(5);
 });
 
+test("rolls back cancellation when PostgreSQL cannot restore the seats", async () => {
+  const owner = await addUser();
+  const maximumSeats = 2_147_483_647;
+  const event = await addEvent(maximumSeats);
+  // Model a legacy over-capacity row directly, bypassing the Add Seats guard.
+  const booking = await addBooking(owner.id, event, new Date());
+
+  const response = await cancelRequest(booking.id, owner.token).expect(500);
+
+  expect(response.body.error).toMatchObject({ code: "INTERNAL_ERROR", details: [] });
+  expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })).toEqual(booking);
+  expect(await prisma.event.findUniqueOrThrow({ where: { id: event.id } }))
+    .toMatchObject({ availableSeats: maximumSeats });
+});
+
 test("restores seats only once when the owner cancels concurrently", async () => {
   const owner = await addUser();
   const event = await addEvent(2);
