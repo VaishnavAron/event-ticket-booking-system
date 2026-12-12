@@ -10,6 +10,19 @@ test("returns the JSON error contract for an unrecognized API route", async () =
   });
 });
 
+test("rejects an oversized JSON body with a safe client error", async () => {
+  const sensitiveMarker = "oversized-password-marker";
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({ email: "size@example.com", password: sensitiveMarker.repeat(5000) })
+    .expect(413);
+
+  expect(response.body).toEqual({
+    error: { code: "VALIDATION_ERROR", message: "Request body is too large.", details: [] },
+  });
+  expect(response.text).not.toContain(sensitiveMarker);
+});
+
 test.each(["register", "login"])(
   "returns a safe JSON error for malformed %s requests",
   async (route) => {
