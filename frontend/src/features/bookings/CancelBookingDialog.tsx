@@ -1,6 +1,7 @@
 import { AlertTriangle, X } from "lucide-react";
-import { useEffect } from "react";
+import { useRef } from "react";
 import { formatInrPrice } from "../../lib/formatters";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import type { BookingResource } from "./bookings.types";
 
 interface CancelBookingDialogProps {
@@ -16,15 +17,9 @@ export function CancelBookingDialog({
   onClose,
   onConfirm,
 }: CancelBookingDialogProps) {
-  useEffect(() => {
-    function handleKeyDown(keyEvent: KeyboardEvent) {
-      if (keyEvent.key === "Escape" && !isCancelling) {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isCancelling, onClose]);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+
+  useDialogA11y(cancelButtonRef, onClose, isCancelling);
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
@@ -45,6 +40,7 @@ export function CancelBookingDialog({
             </h2>
           </div>
           <button
+            ref={cancelButtonRef}
             type="button"
             onClick={onClose}
             disabled={isCancelling}
@@ -73,6 +69,7 @@ export function CancelBookingDialog({
 
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
+            ref={cancelButtonRef}
             type="button"
             onClick={onClose}
             disabled={isCancelling}

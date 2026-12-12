@@ -1,10 +1,11 @@
 import { Ticket, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   calculateTotalPrice,
   formatInrPrice,
   isEventStarted,
 } from "../../lib/formatters";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import type { EventItem } from "../events/events.types";
 
 const MAX_TICKETS = 2_147_483_647;
@@ -61,21 +62,14 @@ export function TicketQuantityDialog({
 }: TicketQuantityDialogProps) {
   const [quantityInput, setQuantityInput] = useState("1");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const quantityInputRef = useRef<HTMLInputElement>(null);
   const confirmDisabled =
     isSubmitting ||
     isRefreshing ||
     event.availableSeats <= 0 ||
     isEventStarted(event.startsAt);
 
-  useEffect(() => {
-    function handleKeyDown(keyEvent: KeyboardEvent) {
-      if (keyEvent.key === "Escape" && !isSubmitting) {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSubmitting, onClose]);
+  useDialogA11y(quantityInputRef, onClose, isSubmitting);
 
   const quickOptions = Array.from(
     { length: Math.min(10, Math.max(0, event.availableSeats)) },
@@ -168,6 +162,7 @@ export function TicketQuantityDialog({
               Number of tickets
             </label>
             <input
+              ref={quantityInputRef}
               id="booking-tickets"
               type="text"
               inputMode="numeric"
