@@ -286,4 +286,82 @@ describe("My Bookings page", () => {
       screen.getByRole("link", { name: "Browse events" }),
     ).toHaveAttribute("href", "/");
   });
+
+  it("F5.05 displays conflict feedback and refreshes authoritative booking history on 409", async () => {
+    const bookingId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    let isAlreadyCancelled = false;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json(
+          {
+            bookings: [
+              {
+                id: bookingId,
+                userId: "usr_1",
+                event: {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  name: "Harbour After Dark",
+                  startsAt: "2027-06-05T14:00:00.000Z",
+                },
+                tickets: 2,
+                totalPrice: "1700.00",
+                bookedAt: "2027-01-10T09:00:00.000Z",
+                status: isAlreadyCancelled ? "CANCELLED" : "CONFIRMED",
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.post(`http://localhost:3000/api/bookings/${bookingId}/cancel`, () => {
+        isAlreadyCancelled = true;
+        return HttpResponse.json(
+          {
+            error: {
+              code: "BOOKING_ALREADY_CANCELLED",
+              message: "This booking is already cancelled.",
+              details: [],
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /cancel booking/i }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /confirm cancellation/i }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /this booking is already cancelled/i,
+    );
+    expect(await screen.findByText("CANCELLED")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cancelled" }),
+    ).toBeDisabled();
+  });
 });
