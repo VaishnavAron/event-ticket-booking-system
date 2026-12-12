@@ -1,6 +1,8 @@
 # API contract
 
-This is the frontend/backend integration reference for the 11 implemented endpoints. The assessment defines the required features. The rules below describe the current backend and the request formats clients should send.
+This is the frontend/backend integration reference for the 11 assessment endpoints. The rules below describe the current backend and the request formats clients should send.
+
+The backend also exposes the public operational endpoint `GET /api/health`. It returns HTTP `200` with JSON `{"status":"ok"}` to indicate that the Express process can answer HTTP requests. The handler performs no database query.
 
 ## Request and response conventions
 

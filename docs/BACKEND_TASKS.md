@@ -354,6 +354,15 @@ The migrations retain database uniqueness, restrictive booking foreign keys, inv
 
 Runtime dependency audits reported zero vulnerabilities for both packages. The targeted secret review found no sensitive filenames or secret patterns in 266 reachable revisions at scan time. B15 commit trailers were verified individually. Remaining coverage gaps include the real hosted TLS/proxy path, throttling across multiple instances, uncommon parser branches and operator recovery. Indexing, pagination and advanced concurrency scenarios remain deferred. See [deployment prerequisites](DEPLOYMENT.md).
 
+### B17 — Minimal health endpoint and deployment documentation
+
+- [x] Add public `GET /api/health` with the fixed JSON response `{"status":"ok"}`. It checks HTTP liveness and performs no database query.
+- [x] Document the successful PowerShell `DATABASE_URL` migration workflow and the use of `neondb_owner` for the isolated assessment demo.
+
+RED (`b83db07`): the focused Supertest case expected HTTP 200 and received 404. One test failed and two were skipped. GREEN (`00092c3`): 101 tests passed across 17 suites in 30.987 seconds. Backend type checking and the production build passed.
+
+The project owner confirmed the existing Render and Vercel deployments, Neon integration and demo provisioning, passing GitHub Actions, and live frontend-to-backend connectivity. The B17 endpoint was verified locally and awaits deployment.
+
 ## 6. Cross-cutting requirements
 
 - [x] Verify consistent error envelopes, body/query/ID validation and sanitized failures for the reviewed paths.
@@ -368,7 +377,8 @@ Runtime dependency audits reported zero vulnerabilities for both packages. The t
 - [x] Generate test coverage report and review important gaps without chasing a percentage. The dedicated 415 branch and some defensive route and database error paths remain outside the reduced test scope.
 - [x] Environment and admin setup documented, targeted secret review completed and shutdown checked.
 - [x] Record deferred checks for README/interview discussion.
-- [ ] Approve the actual Neon target, verify deployment and publish hosted reviewer access.
+- [x] Record the project owner's confirmation of Neon integration, deployment and live frontend-to-backend connectivity.
+- [ ] Publish hosted reviewer access.
 
 ### Deferred additional test coverage (not missing functionality)
 
