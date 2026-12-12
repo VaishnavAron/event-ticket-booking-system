@@ -95,8 +95,8 @@ export function cancelBooking(bookingId: string, userId: string) {
       return { status: "notFound" } as const;
     }
 
-    const [lockedBooking] = await transaction.$queryRaw<{ id: string }[]>`
-      SELECT "id"
+    const [lockedBooking] = await transaction.$queryRaw<Pick<Booking, "id" | "status">[]>`
+      SELECT "id", "status"
       FROM "Booking"
       WHERE "id" = ${bookingId}::uuid
         AND "userId" = ${userId}::uuid
@@ -105,6 +105,9 @@ export function cancelBooking(bookingId: string, userId: string) {
     `;
     if (!lockedBooking) {
       return { status: "notFound" } as const;
+    }
+    if (lockedBooking.status === "CANCELLED") {
+      return { status: "alreadyCancelled" } as const;
     }
 
     const [booking] = await transaction.$queryRaw<Booking[]>`

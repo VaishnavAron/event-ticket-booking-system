@@ -107,6 +107,13 @@ export async function cancel(request: Request, response: Response): Promise<void
     return;
   }
 
+  if (result.status === "alreadyCancelled") {
+    response.status(409).json({
+      error: { code: "BOOKING_ALREADY_CANCELLED", message: "This booking is already cancelled.", details: [] },
+    });
+    return;
+  }
+
   if (result.status === "eventStarted") {
     response.status(409).json({
       error: { code: "EVENT_STARTED", message: "This event has already started.", details: [] },
