@@ -11,6 +11,9 @@ export const app = express();
 app.set("trust proxy", process.env.TRUST_PROXY_HOPS === "1" ? 1 : false);
 app.use(helmet({ strictTransportSecurity: process.env.NODE_ENV === "production" }));
 app.use("/api", allowFrontendOrigins);
+app.get("/api/health", (_request, response) => {
+  response.status(200).json({ status: "ok" });
+});
 app.use(express.json());
 app.use("/api/auth", authRouter);
 app.use("/api/events", eventsRouter);
