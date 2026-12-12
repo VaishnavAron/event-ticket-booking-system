@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { LoginPage } from "../features/auth/LoginPage";
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
+import { RegisterPage } from "../features/auth/RegisterPage";
 
 export function App() {
   return (
@@ -33,6 +34,7 @@ export function App() {
               }
             />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route element={<ProtectedRoute />}>
               <Route
                 path="/my-bookings"

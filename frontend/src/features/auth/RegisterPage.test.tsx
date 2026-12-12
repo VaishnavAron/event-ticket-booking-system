@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -26,8 +26,9 @@ describe("Registration page", () => {
     expect(
       screen.getByRole("button", { name: "Create account" }),
     ).toBeInTheDocument();
+    const main = screen.getByRole("main");
     expect(
-      screen.getByRole("link", { name: "Sign in" }),
+      within(main).getByRole("link", { name: "Sign in" }),
     ).toHaveAttribute("href", "/login");
   });
 });
