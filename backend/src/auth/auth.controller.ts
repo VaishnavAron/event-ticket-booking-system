@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { sendValidationError } from "../middleware/validation-error";
 import { credentialsSchema } from "./auth.schema";
 import { loginUser, registerUser } from "./auth.service";
 
@@ -9,16 +10,7 @@ function readCredentials(request: Request, response: Response) {
     return result.data;
   }
 
-  response.status(400).json({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "Check the submitted fields.",
-      details: result.error.issues.map((issue) => ({
-        field: issue.path.join(".") || "body",
-        message: issue.message,
-      })),
-    },
-  });
+  sendValidationError(response, result.error);
   return null;
 }
 
