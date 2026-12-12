@@ -1,6 +1,10 @@
 import { Ticket, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { calculateTotalPrice, formatInrPrice } from "../../lib/formatters";
+import {
+  calculateTotalPrice,
+  formatInrPrice,
+  isEventStarted,
+} from "../../lib/formatters";
 import type { EventItem } from "../events/events.types";
 
 const MAX_TICKETS = 2_147_483_647;
@@ -8,6 +12,7 @@ const MAX_TICKETS = 2_147_483_647;
 interface TicketQuantityDialogProps {
   event: EventItem;
   isSubmitting: boolean;
+  isRefreshing?: boolean;
   submitError: string | null;
   onClose: () => void;
   onConfirm: (tickets: number) => Promise<void>;
@@ -49,12 +54,18 @@ export function parseTicketQuantity(
 export function TicketQuantityDialog({
   event,
   isSubmitting,
+  isRefreshing = false,
   submitError,
   onClose,
   onConfirm,
 }: TicketQuantityDialogProps) {
   const [quantityInput, setQuantityInput] = useState("1");
   const [validationError, setValidationError] = useState<string | null>(null);
+  const confirmDisabled =
+    isSubmitting ||
+    isRefreshing ||
+    event.availableSeats <= 0 ||
+    isEventStarted(event.startsAt);
 
   useEffect(() => {
     function handleKeyDown(keyEvent: KeyboardEvent) {
@@ -79,7 +90,7 @@ export function TicketQuantityDialog({
 
   async function handleSubmit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (isSubmitting) {
+    if (confirmDisabled) {
       return;
     }
     const result = parseTicketQuantity(quantityInput, event.availableSeats);
@@ -205,7 +216,7 @@ export function TicketQuantityDialog({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={confirmDisabled}
               className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Booking..." : "Confirm booking"}

@@ -345,6 +345,7 @@ export function EventDetailPage() {
         <TicketQuantityDialog
           event={event}
           isSubmitting={isSubmitting}
+          isRefreshing={isRefreshingAvailability}
           submitError={bookingError}
           onClose={() => {
             if (!isSubmitting) {
