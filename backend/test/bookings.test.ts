@@ -292,6 +292,27 @@ function cancelRequest(bookingId: string, token: string) {
     .set("Authorization", `Bearer ${token}`);
 }
 
+test("keeps enough inventory headroom to cancel a confirmed booking", async () => {
+  const owner = await addUser();
+  const admin = await addUser("ADMIN");
+  const maximumSeats = 2_147_483_647;
+  const event = await addEvent(maximumSeats);
+  const purchase = await bookRequest(event.id, owner.token, 1).expect(201);
+
+  const addition = await request(app)
+    .post(`/api/events/${event.id}/add-seats`)
+    .set("Authorization", `Bearer ${admin.token}`)
+    .send({ seats: 1 })
+    .expect(400);
+
+  expect(addition.body.error).toMatchObject({ code: "VALIDATION_ERROR" });
+  expect(await prisma.event.findUniqueOrThrow({ where: { id: event.id } }))
+    .toMatchObject({ availableSeats: maximumSeats - 1 });
+  await cancelRequest(purchase.body.booking.id, owner.token).expect(200);
+  expect(await prisma.event.findUniqueOrThrow({ where: { id: event.id } }))
+    .toMatchObject({ availableSeats: maximumSeats });
+});
+
 test("lets the owner cancel and restores the seats without changing booking history", async () => {
   const owner = await addUser();
   const event = await addEvent(2);
