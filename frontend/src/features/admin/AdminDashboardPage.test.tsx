@@ -785,4 +785,67 @@ describe("Admin Dashboard and Event Management", () => {
     expect(screen.getByLabelText(/^city$/i)).toHaveValue("__other__");
     expect(screen.getByLabelText(/venue/i)).toHaveValue("Jaipur Lawn");
   });
+
+  it("F7.02 moves focus into admin dialogs on open and closes them on Escape", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+          ],
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /create event/i }),
+    );
+    const createDialog = screen.getByRole("dialog");
+    expect(createDialog.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^add seats$/i }));
+    const seatsDialog = screen.getByRole("dialog");
+    expect(seatsDialog.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    const deleteDialog = screen.getByRole("dialog");
+    expect(deleteDialog.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });
