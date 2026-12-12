@@ -39,7 +39,7 @@ describe("Authentication routing", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/");
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/login",
@@ -109,7 +109,7 @@ describe("Authentication routing", () => {
     expect(
       await screen.findByRole("button", { name: /log out/i }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/");
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
 
     await user.click(screen.getByRole("link", { name: "My Bookings" }));
 
@@ -118,5 +118,47 @@ describe("Authentication routing", () => {
     );
     expect(screen.getByText("My Bookings", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("sam@example.com")).toBeInTheDocument();
+  });
+
+  it("clears session on logout, returns home, and prevents protected access", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(await screen.findByRole("link", { name: "My Bookings" }));
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(
+      "/my-bookings",
+    );
+
+    await user.click(screen.getByRole("button", { name: /log out/i }));
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /log out/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "My Bookings" }));
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
   });
 });
