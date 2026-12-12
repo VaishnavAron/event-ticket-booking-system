@@ -1,11 +1,19 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
+import { server } from "../../test/server";
 
 function LocationObserver() {
   const location = useLocation();
-  return <span data-testid="location-pathname">{location.pathname}</span>;
+  return (
+    <span data-testid="location-pathname">
+      {location.pathname}
+      {location.search}
+    </span>
+  );
 }
 
 describe("Authentication routing", () => {
@@ -35,6 +43,41 @@ describe("Authentication routing", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/login",
+    );
+  });
+
+  it("returns to the originally requested safe internal destination after login", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-bookings?tab=upcoming"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("button", { name: /log out/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(
+      "/my-bookings?tab=upcoming",
     );
   });
 });
