@@ -13,7 +13,7 @@ function runServer(script: string, jwtSecret: string) {
 test("refuses to start listening with an invalid JWT secret", () => {
   const invalidSecret = "short-jwt-test-value";
   const result = runServer(
-    'require("./src/server.ts"); setTimeout(() => process.exit(0), 300);',
+    'require("./src/server.ts"); setTimeout(() => process.exit(process.exitCode ?? 0), 300).unref();',
     invalidSecret,
   );
 
