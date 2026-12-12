@@ -151,4 +151,21 @@ describe("Registration page", () => {
       screen.getByText(/password must be at least 8 characters/i),
     ).toBeInTheDocument();
   });
+
+  it("rejects emails with consecutive dots such as sam..user@example.com", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam..user@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      screen.getByText(/enter a valid email address/i),
+    ).toBeInTheDocument();
+  });
 });
