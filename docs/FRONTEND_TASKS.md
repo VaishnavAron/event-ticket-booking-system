@@ -1,6 +1,6 @@
 # Frontend development roadmap
 
-Status: F0, F1, F2 and F3 complete and independently verified. Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
+Status: F0, F1, F2, F3 and F4 complete and independently verified. Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
 
 **Feature-level human control:** After explicit authorization of a frontend feature, Antigravity may execute individual TDD cycles and create properly attributed commits within that feature. The user approves requirements and architecture, independently verifies the feature and approves the next feature. No simultaneous Git writers; no destructive Git operations or shared-file edits. F0 and the first supervised F1 cycle retain their actual manual history.
 
@@ -138,26 +138,26 @@ Verification evidence (agent-run): 35 tests passed across 7 files (`17.25s`), `t
 Implement all seven parameters, city selector, category tabs and date shortcuts, clear/reset, empty/error states. Manual verify each filter and combinations, invalid ranges and URL navigation.
 
 ### F4 — Booking detail and quantity
-- [ ] F4.01 — Sold-out events cannot be booked.
-- [ ] F4.02 — Events that have already started cannot be booked.
-- [ ] F4.03 — Selecting a valid ticket quantity submits the correct booking request and displays server-confirmed booking details.
-- [ ] F4.04 — An insufficient-inventory conflict displays meaningful feedback, refreshes availability and does not display false booking success.
-- [ ] F4.05 — Invalid quantities, including zero, negative, fractional and quantities exceeding available seats, are rejected without submitting a booking request.
-- [ ] F4.06 — Repeated clicks while a booking request is pending do not create duplicate booking requests.
-- [ ] F4.07 — After successfully booking all available tickets, navigating away and returning through browser Back must retrieve fresh inventory, display Sold out and prevent another booking attempt.
-- [ ] F4.08 — When an insufficient-inventory conflict refreshes availability to zero, the open booking dialog must disable confirmation and prevent further booking requests.
+- [x] F4.01 — Sold-out events cannot be booked.
+- [x] F4.02 — Events that have already started cannot be booked.
+- [x] F4.03 — Selecting a valid ticket quantity submits the correct booking request and displays server-confirmed booking details.
+- [x] F4.04 — An insufficient-inventory conflict displays meaningful feedback, refreshes availability and does not display false booking success.
+- [x] F4.05 — Invalid quantities, including zero, negative, fractional and quantities exceeding available seats, are rejected without submitting a booking request.
+- [x] F4.06 — Repeated clicks while a booking request is pending do not create duplicate booking requests.
+- [x] F4.07 — After successfully booking all available tickets, navigating away and returning through browser Back must retrieve fresh inventory, display Sold out and prevent another booking attempt.
+- [x] F4.08 — When an insufficient-inventory conflict refreshes availability to zero, the open booking dialog must disable confirmation and prevent further booking requests.
 
-Independent manual integration defect discovered by Vaishnav Aron (F4 acceptance pending):
-- Reproduction: Opened Noon On The Terrace (32 available seats), booked all 32 tickets, observed Sold out, clicked View My Bookings, then used browser Back to return to the event details page.
-- Expected: Fresh inventory is fetched on return, showing Sold out and preventing booking; after a 409 INSUFFICIENT_SEATS refresh to 0 seats, the booking dialog disables confirmation.
-- Observed: Browser Back restored stale router navigation state showing 32 available seats; submitting 32 tickets again was correctly rejected by the backend with INSUFFICIENT_SEATS and refreshed availability to 0, but the open booking dialog still showed an enabled Confirm booking button. Backend inventory protection worked correctly.
+Independent verification: 43 tests passed across 8 files (coverage run in 26.11 seconds); typecheck passed; production build passed in 699ms; coverage 88.78% statements, 82.09% branches, 87.28% functions, 88.61% lines; live booking, browser Back navigation and simultaneous two-window inventory conflict verification passed; stale inventory defect resolved.
 
 Implement detail route, quantity bounds, price preview, loading and duplicate-submit protection. Manual verify quantity limits, direct navigation and mobile dialog.
 
 ### F5 — My bookings and cancellation
-- [ ] History displays returned confirmed and cancelled records with stored total.
-- [ ] Ineligible booking cannot be cancelled (test one representative case; manually verify started and cancelled).
-- [ ] Eligible cancellation calls API and updates status from server.
+- [ ] F5.01 — Fetch and display the authenticated user's booking history, including confirmed and cancelled bookings, event information, ticket quantity, booking reference, booking date and historical total price.
+- [ ] F5.02 — Cancelled bookings and bookings for events that have already started cannot be cancelled.
+- [ ] F5.03 — Confirming an eligible cancellation submits the correct API request and updates the booking status using the server response while preserving historical booking details and total price.
+- [ ] F5.04 — Display a useful empty state with a Browse events action when the user has no bookings.
+- [ ] F5.05 — Handle cancellation conflicts, display meaningful feedback, refresh authoritative booking history and avoid false cancellation success.
+- [ ] F5.06 — Prevent duplicate cancellation requests while a cancellation request is pending.
 Implement confirmation, error handling, empty state, refresh availability and preserve historical total. On conflict keep server-authoritative status and refetch. Verify both started and cancelled buttons are disabled.
 
 ### F6 — Admin management
