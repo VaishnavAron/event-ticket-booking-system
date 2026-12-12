@@ -187,6 +187,15 @@ Implement reusable create/edit form, field errors, duplicate code and deletion c
 
 Independent F7 verification reported by Vaishnav: 59 tests passed across 10 files and type checking passed. The production build took 719 ms. Coverage was 87.52% statements, 81.39% branches, 91.54% functions and 87.34% lines. Vaishnav accepted the frontend after manual review. Antigravity verified all 11 endpoints against the real local backend. Hosted verification remains pending.
 
+### F8 — Minimal authentication session persistence
+- [x] F8.01 — Persist login session in `sessionStorage` (never `localStorage`), restore valid `USER` and `ADMIN` sessions across same-tab reloads, reload fresh event availability on `/admin`, and clear storage on logout.
+- [x] F8.02 — Safely discard and clear expired, malformed, or corrupted `sessionStorage` authentication state.
+- [x] F8.03 — Clear restored `sessionStorage` state when a protected API returns HTTP `401`.
+
+Verification: 61 tests passed across 10 files (26.98s); typecheck passed; production build succeeded in 1.07s; coverage 87.47% statements, 81.74% branches, 91.81% functions, 87.29% lines. Live browser verification against `http://localhost:5173` and `http://localhost:3000` confirmed admin login, `/admin` same-tab reload with fresh `GET /api/events`, second-tab isolation, and logout cleanup with zero console errors.
+
+Security trade-off: Storing the JWT and user profile in `sessionStorage` scopes persistence to the current browser tab (automatically cleared when the tab closes and not shared across tabs or persisted like `localStorage`), while still exposing the token to JavaScript execution in that origin if an XSS vulnerability existed. Backend APIs remain the authoritative source of authentication and authorization.
+
 ## 7. Git and AI handoff
 Follow latest root AGENTS.md; do not overwrite it. Antigravity may stage and commit only within an explicitly authorized feature. Before any commit, ensure Codex is paused and the index contains only intended files; do not unstage or alter someone else's work. Record starting HEAD and inspect staged diff. No reset, amend, rebase, stash, branch switch, force push, destructive cleanup or push without explicit approval. Use actual paths, not git add . or git add -A. Preserve all history. Use descriptive messages and actual verification results, never invented hashes or claims of manual execution.
 
