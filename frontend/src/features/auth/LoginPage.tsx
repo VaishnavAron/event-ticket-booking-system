@@ -1,13 +1,27 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+
+interface LoginLocationState {
+  registeredMessage?: string;
+}
 
 export function LoginPage() {
+  const location = useLocation();
+  const state = (location.state ?? null) as LoginLocationState | null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   return (
     <section className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-xs">
       <h1 className="text-2xl font-bold text-neutral-900">Sign in</h1>
+      {state?.registeredMessage ? (
+        <p
+          role="status"
+          className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+        >
+          {state.registeredMessage}
+        </p>
+      ) : null}
       <form className="mt-5 space-y-4" noValidate>
         <div>
           <label

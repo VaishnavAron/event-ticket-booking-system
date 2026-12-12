@@ -1,19 +1,35 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "./auth.api";
 import {
+  normalizeEmail,
   validateAuthCredentials,
   type AuthValidationErrors,
 } from "./auth.validation";
 
 export function RegisterPage() {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const errors = validateAuthCredentials(email, password);
     setFieldErrors(errors);
+    if (errors.email || errors.password) {
+      return;
+    }
+
+    await registerUser({
+      email: normalizeEmail(email),
+      password,
+    });
+
+    navigate("/login", {
+      replace: true,
+      state: { registeredMessage: "Account created. Please sign in." },
+    });
   }
 
   return (
