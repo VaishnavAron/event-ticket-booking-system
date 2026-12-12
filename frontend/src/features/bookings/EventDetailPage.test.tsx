@@ -280,4 +280,78 @@ describe("Event detail and booking", () => {
     expect(screen.queryByText(/booking confirmed/i)).not.toBeInTheDocument();
     expect(await screen.findByText(/2 seats available/i)).toBeInTheDocument();
   });
+
+  it("F4.05 rejects zero, negative, fractional, and over-limit quantities without submitting", async () => {
+    const eventId = "33333333-3333-4333-8333-333333333333";
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: eventId,
+                eventCode: "DEMO-CHE-01",
+                name: "The Paper Lighthouse",
+                venue: "Windward Playhouse, Chennai",
+                category: "theatre",
+                startsAt: "2027-07-09T19:00:00+05:30",
+                ticketPrice: "600.00",
+                availableSeats: 4,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /book tickets/i }),
+    );
+    const qtyInput = screen.getByLabelText(/number of tickets/i);
+    const confirmButton = screen.getByRole("button", {
+      name: /confirm booking/i,
+    });
+
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "0");
+    await user.click(confirmButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(/at least 1 ticket/i);
+
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "-2");
+    await user.click(confirmButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(/at least 1 ticket/i);
+
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "1.5");
+    await user.click(confirmButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(/whole number/i);
+
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "5");
+    await user.click(confirmButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(/only 4 seats/i);
+  });
 });
