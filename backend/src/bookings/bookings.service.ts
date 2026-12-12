@@ -1,11 +1,6 @@
+import { lockEvent } from "../db/lock-event";
 import { prisma } from "../db/prisma";
 import { Prisma, type Booking } from "../generated/prisma/client";
-
-interface LockedEvent {
-  id: string;
-  name: string;
-  startsAt: Date;
-}
 
 interface PurchasePrice {
   ticketPrice: Prisma.Decimal;
@@ -15,12 +10,7 @@ interface PurchasePrice {
 export function bookTickets(eventId: string, userId: string, tickets: number) {
   return prisma.$transaction(async (transaction) => {
     // Lock first so the database checks the cutoff after any wait on this event.
-    const [lockedEvent] = await transaction.$queryRaw<LockedEvent[]>`
-      SELECT "id", "name", "startsAt"
-      FROM "Event"
-      WHERE "id" = ${eventId}::uuid
-      FOR NO KEY UPDATE
-    `;
+    const lockedEvent = await lockEvent(transaction, eventId);
     if (!lockedEvent) {
       return { status: "notFound" } as const;
     }
@@ -85,12 +75,7 @@ export function cancelBooking(bookingId: string, userId: string) {
     }
 
     // Inventory changes lock the event first. Check eligibility after both locks are held.
-    const [event] = await transaction.$queryRaw<LockedEvent[]>`
-      SELECT "id", "name", "startsAt"
-      FROM "Event"
-      WHERE "id" = ${identity.eventId}::uuid
-      FOR NO KEY UPDATE
-    `;
+    const event = await lockEvent(transaction, identity.eventId);
     if (!event) {
       return { status: "notFound" } as const;
     }
@@ -140,6 +125,7 @@ export function cancelBooking(bookingId: string, userId: string) {
       data: { availableSeats: { increment: booking.tickets } },
     });
 
-    return { status: "cancelled", booking, event } as const;
+    const eventSummary = { id: event.id, name: event.name, startsAt: event.startsAt };
+    return { status: "cancelled", booking, event: eventSummary } as const;
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }

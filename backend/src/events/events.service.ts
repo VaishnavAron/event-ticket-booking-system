@@ -1,3 +1,4 @@
+import { lockEvent } from "../db/lock-event";
 import { prisma } from "../db/prisma";
 import { isUniqueConstraintViolation } from "../db/unique-constraint";
 import { Prisma, type Event } from "../generated/prisma/client";
@@ -71,12 +72,7 @@ type IncrementEventSeatsResult =
 export async function incrementEventSeats(id: string, seats: number): Promise<IncrementEventSeatsResult> {
   return prisma.$transaction(async (transaction) => {
     // Serialize with booking and cancellation before reading confirmed ticket counts.
-    const [lockedEvent] = await transaction.$queryRaw<{ availableSeats: number }[]>`
-      SELECT "availableSeats"
-      FROM "Event"
-      WHERE "id" = ${id}::uuid
-      FOR NO KEY UPDATE
-    `;
+    const lockedEvent = await lockEvent(transaction, id);
     if (!lockedEvent) {
       return { status: "notFound" };
     }
