@@ -2,6 +2,12 @@ import { z } from "zod";
 import { Prisma } from "../generated/prisma/client";
 
 const postgresIntegerMax = 2_147_483_647;
+const maxEventCodeBytes = 2048;
+const withoutNullCharacter = z.string().refine((value) => !value.includes("\u0000"), {
+  error: "Text cannot contain a NUL character.",
+});
+const eventText = z.string().trim().min(1).pipe(withoutNullCharacter);
+const searchText = z.string().min(1).pipe(withoutNullCharacter);
 const eventTimestamp = z.iso.datetime({ offset: true }).transform((value) => new Date(value));
 const eventPrice = z.string().regex(/^\d{1,16}\.\d{2}$/, {
   error: "Enter a nonnegative decimal price with two fractional digits.",
@@ -9,10 +15,13 @@ const eventPrice = z.string().regex(/^\d{1,16}\.\d{2}$/, {
 const priceBound = eventPrice.transform((value) => new Prisma.Decimal(value));
 
 export const createEventBody = z.strictObject({
-  eventCode: z.string().trim().min(1).toUpperCase(),
-  name: z.string().trim().min(1),
-  venue: z.string().trim().min(1),
-  category: z.string().trim().min(1),
+  eventCode: z.string().trim().min(1).toUpperCase().pipe(withoutNullCharacter)
+    .refine((value) => Buffer.byteLength(value, "utf8") <= maxEventCodeBytes, {
+      error: `Event code must be at most ${maxEventCodeBytes} UTF-8 bytes.`,
+    }),
+  name: eventText,
+  venue: eventText,
+  category: eventText,
   startsAt: eventTimestamp,
   ticketPrice: eventPrice,
   availableSeats: z.number().int().nonnegative().max(postgresIntegerMax),
@@ -30,9 +39,9 @@ export const addSeatsBody = z.strictObject({
 });
 
 export const searchEventQuery = z.strictObject({
-  name: z.string().min(1).optional(),
-  venue: z.string().min(1).optional(),
-  category: z.string().min(1).optional(),
+  name: searchText.optional(),
+  venue: searchText.optional(),
+  category: searchText.optional(),
   startsFrom: eventTimestamp.optional(),
   startsTo: eventTimestamp.optional(),
   minPrice: priceBound.optional(),
