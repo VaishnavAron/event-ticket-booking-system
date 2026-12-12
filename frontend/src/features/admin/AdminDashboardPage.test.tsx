@@ -130,4 +130,98 @@ describe("Admin Dashboard and Event Management", () => {
     ).toBeInTheDocument();
     expect(sawAdminHeader).toBe(true);
   });
+
+  it("F6.03 creates a valid event, submits the normalized payload, and displays the server-created event", async () => {
+    let submittedBody: Record<string, unknown> | null = null;
+    const initialEvents: Array<{
+      id: string;
+      eventCode: string;
+      name: string;
+      venue: string;
+      category: string;
+      startsAt: string;
+      ticketPrice: string;
+      availableSeats: number;
+    }> = [];
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({ events: initialEvents }),
+      ),
+      http.post("http://localhost:3000/api/events", async ({ request }) => {
+        submittedBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            event: {
+              id: "evt-new-1",
+              eventCode: "INDIE-2027",
+              name: "Indie Acoustic Night",
+              venue: "Blue Frog, Mumbai",
+              category: "concert",
+              startsAt: "2027-06-15T14:00:00.000Z",
+              ticketPrice: "500.00",
+              availableSeats: 120,
+            },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /create event/i }),
+    );
+
+    await user.type(screen.getByLabelText(/event code/i), " indie-2027 ");
+    await user.type(
+      screen.getByLabelText(/event name/i),
+      "Indie Acoustic Night",
+    );
+    await user.type(screen.getByLabelText(/venue/i), "Blue Frog, Mumbai");
+    await user.type(screen.getByLabelText(/category/i), "concert");
+    await user.type(screen.getByLabelText(/starts at/i), "2027-06-15T19:30");
+    await user.type(screen.getByLabelText(/ticket price/i), "500");
+    await user.type(screen.getByLabelText(/available seats/i), "120");
+
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    expect(
+      await screen.findByText("Indie Acoustic Night"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("INDIE-2027")).toBeInTheDocument();
+    expect(submittedBody).toMatchObject({
+      eventCode: "INDIE-2027",
+      name: "Indie Acoustic Night",
+      venue: "Blue Frog, Mumbai",
+      category: "concert",
+      ticketPrice: "500.00",
+      availableSeats: 120,
+    });
+    expect(typeof submittedBody?.startsAt).toBe("string");
+    expect(
+      Number.isNaN(Date.parse(String(submittedBody?.startsAt))),
+    ).toBe(false);
+  });
 });
