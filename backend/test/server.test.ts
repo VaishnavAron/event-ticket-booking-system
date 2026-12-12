@@ -2,10 +2,10 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 
-function runServer(script: string, jwtSecret: string) {
+function runServer(script: string, jwtSecret: string, overrides: NodeJS.ProcessEnv = {}) {
   return spawnSync(process.execPath, ["--import", "tsx", "--eval", script], {
     cwd: resolve(__dirname, ".."),
-    env: { ...process.env, JWT_SECRET: jwtSecret, PORT: "0" },
+    env: { ...process.env, JWT_SECRET: jwtSecret, PORT: "0", ...overrides },
     encoding: "utf8",
     timeout: 8_000,
   });
@@ -23,6 +23,21 @@ test("refuses to start listening with an invalid JWT secret", () => {
   expect(result.stdout).not.toContain("Listening");
   expect(result.stderr).toContain("JWT_SECRET");
   expect(result.stderr).not.toContain(invalidSecret);
+});
+
+test("refuses a remote production database URL without verified TLS before listening", () => {
+  const insecureUrl = "postgresql://example:unused@database.example.invalid/tickets_demo";
+  const result = runServer(
+    'require("./src/server.ts"); setTimeout(() => process.exit(process.exitCode ?? 0), 300).unref();',
+    randomBytes(32).toString("hex"),
+    { NODE_ENV: "production", DATABASE_URL: insecureUrl },
+  );
+
+  expect(result.error).toBeUndefined();
+  expect(result.status).toBe(1);
+  expect(result.stdout).not.toContain("Listening");
+  expect(result.stderr).toContain("Remote production DATABASE_URL requires sslmode=verify-full.");
+  expect(result.stderr).not.toContain(insecureUrl);
 });
 
 test("drains the listener and disconnects Prisma on shutdown", () => {
