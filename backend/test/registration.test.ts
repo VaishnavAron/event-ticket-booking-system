@@ -1,14 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcrypt";
 import request from "supertest";
 import { app } from "../src/app";
-import { PrismaClient } from "../src/generated/prisma/client";
-import { getTestDatabaseUrl } from "./database-url";
+import { prisma } from "../src/db/prisma";
 
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: getTestDatabaseUrl() }),
-});
 const email = `registration-${randomUUID()}@example.com`;
 const emailWithoutPassword = `registration-${randomUUID()}@example.com`;
 const invalidEmail = `registration-${randomUUID()}.example.com`;
