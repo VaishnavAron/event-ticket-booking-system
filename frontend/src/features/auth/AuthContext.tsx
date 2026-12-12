@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -27,6 +28,8 @@ interface AuthContextValue extends AuthState {
   isAuthenticated: boolean;
   setSession: (session: AuthSession) => void;
   clearSession: (tokenUsed?: string) => void;
+  logout: () => void;
+  consumeLogoutRedirect: () => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -37,8 +40,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     accessToken: null,
   });
   const tokenRef = useRef<string | null>(null);
+  const isLoggingOutRef = useRef(false);
 
   const setSession = useCallback((session: AuthSession) => {
+    isLoggingOutRef.current = false;
     tokenRef.current = session.accessToken;
     setAuth({
       user: session.user,
@@ -57,6 +62,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const logout = useCallback(() => {
+    isLoggingOutRef.current = true;
+    clearSession();
+  }, [clearSession]);
+
+  const consumeLogoutRedirect = useCallback(() => {
+    if (!isLoggingOutRef.current) {
+      return false;
+    }
+    isLoggingOutRef.current = false;
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (auth.user === null && auth.accessToken === null) {
+      isLoggingOutRef.current = false;
+    }
+  }, [auth.user, auth.accessToken]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -65,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: auth.accessToken !== null && auth.user !== null,
         setSession,
         clearSession,
+        logout,
+        consumeLogoutRedirect,
       }}
     >
       {children}
