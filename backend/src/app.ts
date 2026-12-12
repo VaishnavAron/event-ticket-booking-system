@@ -10,4 +10,9 @@ app.use(express.json());
 app.use("/api/auth", authRouter);
 app.use("/api/events", eventsRouter);
 app.use("/api/bookings", bookingsRouter);
+app.use("/api", (_request, response) => {
+  response.status(404).json({
+    error: { code: "NOT_FOUND", message: "API route not found.", details: [] },
+  });
+});
 app.use(handleError);
