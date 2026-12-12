@@ -134,4 +134,46 @@ describe("Login page", () => {
       screen.queryByRole("button", { name: /log out/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("displays a recoverable error on network failure and allows retrying", async () => {
+    let attempts = 0;
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return HttpResponse.error();
+        }
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText(/unable to reach the server/i),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("button", { name: /log out/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
+  });
 });
