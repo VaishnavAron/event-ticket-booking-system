@@ -1,6 +1,6 @@
 import { MapPin, Search, Ticket } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthContext";
 import { SEED_CITIES } from "../../features/events/events.constants";
 import {
@@ -10,7 +10,6 @@ import {
 
 export function Navbar() {
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { isAuthenticated, user, logout } = useAuth();
   const { filters, datePreset } = parseFiltersFromSearchParams(searchParams);
@@ -45,9 +44,7 @@ export function Navbar() {
     };
     const nextParams = buildUrlSearchParams(nextFilters, datePreset);
     const query = nextParams.toString();
-    navigate(query ? `/?${query}` : "/", {
-      replace: location.pathname === "/",
-    });
+    navigate(query ? `/?${query}` : "/");
   }
 
   function handleCityChange(nextCity: string) {
@@ -59,9 +56,7 @@ export function Navbar() {
     };
     const nextParams = buildUrlSearchParams(nextFilters, datePreset);
     const query = nextParams.toString();
-    navigate(query ? `/?${query}` : "/", {
-      replace: location.pathname === "/",
-    });
+    navigate(query ? `/?${query}` : "/");
   }
 
   return (
