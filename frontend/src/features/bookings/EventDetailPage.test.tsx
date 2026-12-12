@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { server } from "../../test/server";
@@ -441,5 +441,109 @@ describe("Event detail and booking", () => {
 
     releaseBooking();
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+  });
+
+  it("F4.07 retrieves fresh inventory and displays Sold out after booking all seats and returning via browser Back", async () => {
+    function BrowserBackControl() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate(-1)}>
+          Browser Back
+        </button>
+      );
+    }
+
+    const eventId = "55555555-5555-4555-8555-555555555555";
+    let availableSeats = 32;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: eventId,
+                eventCode: "DEMO-MUM-02",
+                name: "Noon On The Terrace",
+                venue: "Wavelength Terrace, Mumbai",
+                category: "concert",
+                startsAt: "2027-08-01T12:00:00+05:30",
+                ticketPrice: "500.00",
+                availableSeats,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.post(`http://localhost:3000/api/events/${eventId}/book`, () => {
+        availableSeats = 0;
+        return HttpResponse.json(
+          {
+            booking: {
+              id: "bkg_32",
+              userId: "usr_1",
+              event: {
+                id: eventId,
+                name: "Noon On The Terrace",
+                startsAt: "2027-08-01T06:30:00.000Z",
+              },
+              tickets: 32,
+              totalPrice: "16000.00",
+              bookedAt: "2027-01-01T10:00:00.000Z",
+              status: "CONFIRMED",
+            },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <BrowserBackControl />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(await screen.findByRole("link", { name: /book tickets/i }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /book tickets/i }),
+    );
+    const qtyInput = screen.getByLabelText(/number of tickets/i);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "32");
+    await user.click(screen.getByRole("button", { name: /confirm booking/i }));
+
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /sold out/i }),
+    ).toBeDisabled();
+
+    await user.click(screen.getByRole("link", { name: /view my bookings/i }));
+    expect(
+      screen.getByText("My Bookings", { selector: "p" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Browser Back" }));
+
+    expect(
+      await screen.findByRole("button", { name: /sold out/i }),
+    ).toBeDisabled();
   });
 });
