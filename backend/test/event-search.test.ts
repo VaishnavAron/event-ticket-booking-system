@@ -140,6 +140,21 @@ test("returns a structured 400 for an invalid minimum price with a valid maximum
   });
 });
 
+test("returns a structured 400 for an invalid maximum price with a valid minimum", async () => {
+  const response = await search({ minPrice: "2.00", maxPrice: "x" }).expect(400);
+
+  expect(response.body).toEqual({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Check the submitted fields.",
+      details: [{
+        field: "maxPrice",
+        message: "Enter a nonnegative decimal price with two fractional digits.",
+      }],
+    },
+  });
+});
+
 test("combines filters with AND across upcoming events ordered by start time", async () => {
   const tag = randomUUID();
   const name = `Session ${tag}`;
