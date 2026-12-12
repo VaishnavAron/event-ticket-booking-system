@@ -3,9 +3,11 @@ import { authRouter } from "./auth/auth.routes";
 import { bookingsRouter } from "./bookings/bookings.routes";
 import { eventsRouter } from "./events/events.routes";
 import { handleError } from "./middleware/error-handler";
+import { allowFrontendOrigins } from "./middleware/frontend-cors";
 
 export const app = express();
 
+app.use("/api", allowFrontendOrigins);
 app.use(express.json());
 app.use("/api/auth", authRouter);
 app.use("/api/events", eventsRouter);
