@@ -21,7 +21,7 @@ export function validateAuthCredentials(
     errors.email = "Enter a valid email address.";
   }
 
-  if (password.length < 8) {
+  if (Array.from(password).length < 8) {
     errors.password = "Password must be at least 8 characters.";
   } else if (utf8Encoder.encode(password).length > 72) {
     errors.password = "Password must be at most 72 UTF-8 bytes.";
