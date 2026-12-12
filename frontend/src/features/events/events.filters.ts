@@ -1,0 +1,213 @@
+export type DatePreset = "all" | "today" | "weekend" | "custom";
+
+export interface EventSearchFilters {
+  name: string;
+  venue: string;
+  category: string;
+  startsFrom: string;
+  startsTo: string;
+  minPrice: string;
+  maxPrice: string;
+}
+
+export const EMPTY_EVENT_FILTERS: EventSearchFilters = {
+  name: "",
+  venue: "",
+  category: "",
+  startsFrom: "",
+  startsTo: "",
+  minPrice: "",
+  maxPrice: "",
+};
+
+const API_FILTER_KEYS: Array<keyof EventSearchFilters> = [
+  "name",
+  "venue",
+  "category",
+  "startsFrom",
+  "startsTo",
+  "minPrice",
+  "maxPrice",
+];
+
+export function parseFiltersFromSearchParams(searchParams: URLSearchParams): {
+  filters: EventSearchFilters;
+  datePreset: DatePreset;
+} {
+  const filters: EventSearchFilters = {
+    name: searchParams.get("name") ?? "",
+    venue: searchParams.get("venue") ?? "",
+    category: searchParams.get("category") ?? "",
+    startsFrom: searchParams.get("startsFrom") ?? "",
+    startsTo: searchParams.get("startsTo") ?? "",
+    minPrice: searchParams.get("minPrice") ?? "",
+    maxPrice: searchParams.get("maxPrice") ?? "",
+  };
+
+  const presetParam = searchParams.get("datePreset");
+  const datePreset: DatePreset =
+    presetParam === "today" ||
+    presetParam === "weekend" ||
+    presetParam === "custom"
+      ? presetParam
+      : filters.startsFrom || filters.startsTo
+        ? "custom"
+        : "all";
+
+  return { filters, datePreset };
+}
+
+export function buildUrlSearchParams(
+  filters: EventSearchFilters,
+  datePreset: DatePreset = "all",
+): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const key of API_FILTER_KEYS) {
+    const value = filters[key].trim();
+    if (value) {
+      params.set(key, value);
+    }
+  }
+  if (datePreset !== "all" && (filters.startsFrom || filters.startsTo)) {
+    params.set("datePreset", datePreset);
+  }
+  return params;
+}
+
+export function hasActiveFilters(filters: EventSearchFilters): boolean {
+  return API_FILTER_KEYS.some((key) => filters[key].trim().length > 0);
+}
+
+function toIsoBound(value: string, edge: "start" | "end"): string {
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const [year, month, day] = trimmed.split("-").map(Number);
+    const localDate =
+      edge === "start"
+        ? new Date(year, month - 1, day, 0, 0, 0, 0)
+        : new Date(year, month - 1, day, 23, 59, 59, 999);
+    return localDate.toISOString();
+  }
+
+  const parsed = Date.parse(trimmed);
+  if (!Number.isNaN(parsed)) {
+    return new Date(parsed).toISOString();
+  }
+  return trimmed;
+}
+
+export function buildApiSearchQuery(
+  filters: EventSearchFilters,
+): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.name.trim()) params.set("name", filters.name.trim());
+  if (filters.venue.trim()) params.set("venue", filters.venue.trim());
+  if (filters.category.trim()) params.set("category", filters.category.trim());
+  if (filters.startsFrom.trim()) {
+    params.set("startsFrom", toIsoBound(filters.startsFrom, "start"));
+  }
+  if (filters.startsTo.trim()) {
+    params.set("startsTo", toIsoBound(filters.startsTo, "end"));
+  }
+  if (filters.minPrice.trim()) params.set("minPrice", filters.minPrice.trim());
+  if (filters.maxPrice.trim()) params.set("maxPrice", filters.maxPrice.trim());
+  return params;
+}
+
+export function getTodayBounds(now: Date = new Date()): {
+  startsFrom: string;
+  startsTo: string;
+} {
+  const start = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    0,
+    0,
+    0,
+    0,
+  );
+  const end = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    59,
+    999,
+  );
+  return {
+    startsFrom: start.toISOString(),
+    startsTo: end.toISOString(),
+  };
+}
+
+export function getThisWeekendBounds(now: Date = new Date()): {
+  startsFrom: string;
+  startsTo: string;
+} {
+  const day = now.getDay(); // 0 = Sun, 6 = Sat
+  const daysUntilSaturday = day === 0 ? 0 : 6 - day;
+  const startDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + (day === 0 ? 0 : daysUntilSaturday),
+    0,
+    0,
+    0,
+    0,
+  );
+  const sundayOffset = day === 0 ? 0 : daysUntilSaturday + 1;
+  const endDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + sundayOffset,
+    23,
+    59,
+    59,
+    999,
+  );
+  return {
+    startsFrom: startDate.toISOString(),
+    startsTo: endDate.toISOString(),
+  };
+}
+
+export function validateFilterRanges(
+  filters: EventSearchFilters,
+): string | null {
+  const minRaw = filters.minPrice.trim();
+  const maxRaw = filters.maxPrice.trim();
+  let minVal: number | null = null;
+  let maxVal: number | null = null;
+
+  if (minRaw) {
+    minVal = Number(minRaw);
+    if (!Number.isFinite(minVal) || minVal < 0) {
+      return "Minimum price must be 0 or greater.";
+    }
+  }
+
+  if (maxRaw) {
+    maxVal = Number(maxRaw);
+    if (!Number.isFinite(maxVal) || maxVal < 0) {
+      return "Maximum price must be 0 or greater.";
+    }
+  }
+
+  if (minVal !== null && maxVal !== null && minVal > maxVal) {
+    return "Minimum price cannot exceed maximum price.";
+  }
+
+  const fromRaw = filters.startsFrom.trim();
+  const toRaw = filters.startsTo.trim();
+  if (fromRaw && toRaw) {
+    const fromMs = Date.parse(toIsoBound(fromRaw, "start"));
+    const toMs = Date.parse(toIsoBound(toRaw, "end"));
+    if (!Number.isNaN(fromMs) && !Number.isNaN(toMs) && fromMs > toMs) {
+      return "Start date must be before or equal to end date.";
+    }
+  }
+
+  return null;
+}
