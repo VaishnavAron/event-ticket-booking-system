@@ -82,8 +82,9 @@ describe("Authentication routing", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("button", { name: /log out/i }),
+      await screen.findByText("My Bookings", { selector: "p" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(
       "/my-bookings?tab=upcoming",
     );
