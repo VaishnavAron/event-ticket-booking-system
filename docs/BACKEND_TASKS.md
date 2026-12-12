@@ -316,6 +316,22 @@ Boundary verification by Codex passed 88 tests across 14 suites in 20.82 seconds
 
 Boundary verification by Codex passed 91 tests across 15 suites in 22.066 seconds. A separate coverage run with open-handle detection passed all 91 in 27.846 seconds and reported no open handles. Coverage was 90.13% statements, 79.32% branches, 98.27% functions and 90.02% lines. Type checking, Prisma schema validation and the production build passed.
 
+Independent B13/B14 verification: Vaishnav ran all 91 tests across 15 suites in 19.173 seconds. Vaishnav also verified that type checking and the build passed.
+
+### Local development migration and seed verification
+
+- Codex verified the connected database and role were both `tickets_dev` before running `prisma migrate deploy`. All three existing migrations applied successfully.
+- The first `npm run db:seed` inserted 14 events. The second inserted zero and skipped all 14. Persisted event dates, prices, inventory, and booking snapshots matched between runs. The pre-commit rerun also inserted zero and skipped all 14.
+- The fixture set covered four categories and eight cities, with free, sold-out and limited-seat events. Both list and search returned the 12 upcoming fixtures. Both past-event booking attempts returned `409 EVENT_STARTED` without mutation. Type checking passed.
+
+### Search price validation follow-up
+
+The strict two-decimal price contract is unchanged. Search now compares bounds only when both supplied values parsed as decimals. Codex verified the invalid minimum RED (expected 400, received 500), then the fix passed 21 affected tests. The separate case for an invalid maximum passed as written with the shared guard. Both requests returned field-level `400 VALIDATION_ERROR` on the running local backend, and a valid combined range returned `200`.
+
+Full backend regression passed 93 tests across 15 suites in 21.743 seconds. Type checking and build passed. Frontend price serialization remains a separate frontend task.
+
+### Deferred deployment readiness
+
 Before public deployment, configure HTTPS, exact deployed origins and a generated signing key, add authentication rate limiting and Helmet, and verify the target database migration and operator-only administrator bootstrap. Audit existing inventory for events where available seats plus confirmed tickets exceed the integer limit. The new guard prevents new violations through the API and does not repair legacy rows. No deployment was performed. Indexing, pagination and advanced concurrency scenarios remain deferred.
 
 ## 6. Cross-cutting requirements
