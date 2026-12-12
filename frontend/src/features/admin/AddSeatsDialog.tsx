@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import type { EventItem } from "../events/events.types";
 import { validateAddSeatsInput } from "./admin.validation";
 
@@ -19,6 +20,9 @@ export function AddSeatsDialog({
 }: AddSeatsDialogProps) {
   const [seatsInput, setSeatsInput] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
+  const seatsInputRef = useRef<HTMLInputElement>(null);
+
+  useDialogA11y(seatsInputRef, onCancel, isSubmitting);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,6 +79,7 @@ export function AddSeatsDialog({
               Seats to add
             </label>
             <input
+              ref={seatsInputRef}
               id="add-seats-input"
               type="number"
               min={1}

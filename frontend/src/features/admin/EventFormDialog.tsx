@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { EVENT_CATEGORIES, SEED_CITIES } from "../events/events.constants";
 import type { EventItem } from "../events/events.types";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
@@ -74,6 +75,9 @@ export function EventFormDialog({
     initialEvent ? parseVenueAndCity(initialEvent.venue).city : OTHER_CITY_VALUE,
   );
   const [clientErrors, setClientErrors] = useState<EventFormFieldErrors>({});
+  const eventCodeInputRef = useRef<HTMLInputElement>(null);
+
+  useDialogA11y(eventCodeInputRef, onClose, isSubmitting);
 
   const fieldErrors: EventFormFieldErrors = {
     ...serverFieldErrors,
@@ -177,6 +181,7 @@ export function EventFormDialog({
               Event code
             </label>
             <input
+              ref={eventCodeInputRef}
               id="admin-event-code"
               type="text"
               value={values.eventCode}

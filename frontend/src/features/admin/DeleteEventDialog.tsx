@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import type { EventItem } from "../events/events.types";
 
 interface DeleteEventDialogProps {
@@ -15,6 +17,10 @@ export function DeleteEventDialog({
   onCancel,
   onConfirm,
 }: DeleteEventDialogProps) {
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+
+  useDialogA11y(cancelButtonRef, onCancel, isDeleting);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div
@@ -47,6 +53,7 @@ export function DeleteEventDialog({
 
         <div className="mt-5 flex items-center justify-end gap-3">
           <button
+            ref={cancelButtonRef}
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
@@ -55,6 +62,7 @@ export function DeleteEventDialog({
             Cancel
           </button>
           <button
+            ref={cancelButtonRef}
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
