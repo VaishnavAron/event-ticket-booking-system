@@ -69,24 +69,34 @@ type IncrementEventSeatsResult =
   | { status: "notFound" };
 
 export async function incrementEventSeats(id: string, seats: number): Promise<IncrementEventSeatsResult> {
-  try {
-    const event = await prisma.event.update({
+  return prisma.$transaction(async (transaction) => {
+    // Serialize with booking and cancellation before reading confirmed ticket counts.
+    const [lockedEvent] = await transaction.$queryRaw<{ availableSeats: number }[]>`
+      SELECT "availableSeats"
+      FROM "Event"
+      WHERE "id" = ${id}::uuid
+      FOR NO KEY UPDATE
+    `;
+    if (!lockedEvent) {
+      return { status: "notFound" };
+    }
+
+    const [capacity] = await transaction.$queryRaw<{ exceedsCapacity: boolean }[]>`
+      SELECT COALESCE(SUM("tickets"), 0) + ${lockedEvent.availableSeats}::bigint + ${seats}::bigint
+        > 2147483647 AS "exceedsCapacity"
+      FROM "Booking"
+      WHERE "eventId" = ${id}::uuid AND "status" = 'CONFIRMED'
+    `;
+    if (capacity.exceedsCapacity) {
+      return { status: "overflow" };
+    }
+
+    const event = await transaction.event.update({
       where: { id },
       data: { availableSeats: { increment: seats } },
     });
     return { status: "updated", event };
-  } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError)) {
-      throw error;
-    }
-    if (error.code === "P2025") {
-      return { status: "notFound" };
-    }
-    if (error.code === "P2020") {
-      return { status: "overflow" };
-    }
-    throw error;
-  }
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }
 
 function escapeLikePattern(value: string): string {
