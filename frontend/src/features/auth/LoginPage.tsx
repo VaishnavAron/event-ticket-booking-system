@@ -1,25 +1,43 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { loginUser } from "./auth.api";
 import {
+  normalizeEmail,
   validateAuthCredentials,
   type AuthValidationErrors,
 } from "./auth.validation";
+import { useAuth } from "./AuthContext";
 
 interface LoginLocationState {
   registeredMessage?: string;
 }
 
 export function LoginPage() {
+  const navigate = useNavigate();
   const location = useLocation();
+  const { setSession } = useAuth();
   const state = (location.state ?? null) as LoginLocationState | null;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const errors = validateAuthCredentials(email, password);
     setFieldErrors(errors);
+    if (errors.email || errors.password) {
+      return;
+    }
+
+    const response = await loginUser({
+      email: normalizeEmail(email),
+      password,
+    });
+    setSession({
+      accessToken: response.accessToken,
+      user: response.user,
+    });
+    navigate("/", { replace: true });
   }
 
   return (
