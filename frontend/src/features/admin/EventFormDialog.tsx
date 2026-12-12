@@ -1,0 +1,308 @@
+import { useState, type FormEvent } from "react";
+import type { EventItem } from "../events/events.types";
+import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
+import {
+  isoToLocalDateTimeInput,
+  validateCreateEventForm,
+  validateUpdateEventForm,
+  type EventFormFieldErrors,
+  type EventFormValues,
+} from "./admin.validation";
+
+interface EventFormDialogProps {
+  mode: "create" | "edit";
+  initialEvent?: EventItem;
+  isSubmitting: boolean;
+  serverError: string | null;
+  serverFieldErrors: EventFormFieldErrors;
+  onClose: () => void;
+  onSubmitCreate: (payload: CreateEventPayload) => void;
+  onSubmitEdit: (eventId: string, payload: UpdateEventPayload) => void;
+}
+
+export function EventFormDialog({
+  mode,
+  initialEvent,
+  isSubmitting,
+  serverError,
+  serverFieldErrors,
+  onClose,
+  onSubmitCreate,
+  onSubmitEdit,
+}: EventFormDialogProps) {
+  const [values, setValues] = useState<EventFormValues>(() => ({
+    eventCode: initialEvent?.eventCode ?? "",
+    name: initialEvent?.name ?? "",
+    venue: initialEvent?.venue ?? "",
+    category: initialEvent?.category ?? "",
+    startsAtLocal: initialEvent
+      ? isoToLocalDateTimeInput(initialEvent.startsAt)
+      : "",
+    ticketPrice: initialEvent?.ticketPrice ?? "",
+    availableSeats:
+      initialEvent !== undefined ? String(initialEvent.availableSeats) : "",
+  }));
+  const [clientErrors, setClientErrors] = useState<EventFormFieldErrors>({});
+
+  const fieldErrors: EventFormFieldErrors = {
+    ...serverFieldErrors,
+    ...clientErrors,
+  };
+
+  function updateField<K extends keyof EventFormValues>(
+    key: K,
+    value: EventFormValues[K],
+  ) {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    setClientErrors((prev) => {
+      const errorKey = key === "startsAtLocal" ? "startsAt" : key;
+      if (!(errorKey in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[errorKey as keyof EventFormFieldErrors];
+      return next;
+    });
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
+
+    if (mode === "create") {
+      const result = validateCreateEventForm(values);
+      if (!result.valid || !result.payload) {
+        setClientErrors(result.errors);
+        return;
+      }
+      setClientErrors({});
+      onSubmitCreate(result.payload);
+      return;
+    }
+
+    if (!initialEvent) {
+      return;
+    }
+    const result = validateUpdateEventForm(values);
+    if (!result.valid || !result.payload) {
+      setClientErrors(result.errors);
+      return;
+    }
+    setClientErrors({});
+    onSubmitEdit(initialEvent.id, result.payload);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-form-dialog-title"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <h2
+            id="event-form-dialog-title"
+            className="text-lg font-bold text-neutral-900"
+          >
+            {mode === "create" ? "Create Event" : "Edit Event"}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="rounded-md px-2 py-1 text-sm text-neutral-500 hover:bg-neutral-100 disabled:opacity-50"
+          >
+            Close
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            >
+              {serverError}
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="admin-event-code"
+              className="block text-sm font-medium text-neutral-700"
+            >
+              Event code
+            </label>
+            <input
+              id="admin-event-code"
+              type="text"
+              value={values.eventCode}
+              onChange={(e) => updateField("eventCode", e.target.value)}
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+            />
+            {fieldErrors.eventCode && (
+              <p className="mt-1 text-xs text-red-700">
+                {fieldErrors.eventCode}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="admin-event-name"
+              className="block text-sm font-medium text-neutral-700"
+            >
+              Event name
+            </label>
+            <input
+              id="admin-event-name"
+              type="text"
+              value={values.name}
+              onChange={(e) => updateField("name", e.target.value)}
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+            />
+            {fieldErrors.name && (
+              <p className="mt-1 text-xs text-red-700">{fieldErrors.name}</p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="admin-event-venue"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                Venue
+              </label>
+              <input
+                id="admin-event-venue"
+                type="text"
+                value={values.venue}
+                onChange={(e) => updateField("venue", e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              />
+              {fieldErrors.venue && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.venue}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-event-category"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                Category
+              </label>
+              <input
+                id="admin-event-category"
+                type="text"
+                value={values.category}
+                onChange={(e) => updateField("category", e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              />
+              {fieldErrors.category && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.category}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="admin-event-starts-at"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                Starts at
+              </label>
+              <input
+                id="admin-event-starts-at"
+                type="datetime-local"
+                value={values.startsAtLocal}
+                onChange={(e) => updateField("startsAtLocal", e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              />
+              {fieldErrors.startsAt && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.startsAt}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="admin-event-price"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                Ticket price (INR)
+              </label>
+              <input
+                id="admin-event-price"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={values.ticketPrice}
+                onChange={(e) => updateField("ticketPrice", e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              />
+              {fieldErrors.ticketPrice && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.ticketPrice}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {mode === "create" && (
+            <div>
+              <label
+                htmlFor="admin-event-seats"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                Available seats
+              </label>
+              <input
+                id="admin-event-seats"
+                type="number"
+                min={0}
+                step={1}
+                value={values.availableSeats}
+                onChange={(e) => updateField("availableSeats", e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              />
+              {fieldErrors.availableSeats && (
+                <p className="mt-1 text-xs text-red-700">
+                  {fieldErrors.availableSeats}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+            >
+              {isSubmitting ? "Saving..." : "Save event"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

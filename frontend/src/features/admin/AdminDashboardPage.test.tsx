@@ -219,9 +219,15 @@ describe("Admin Dashboard and Event Management", () => {
       ticketPrice: "500.00",
       availableSeats: 120,
     });
-    expect(typeof submittedBody?.startsAt).toBe("string");
+    expect(typeof (submittedBody as Record<string, unknown> | null)?.startsAt).toBe(
+      "string",
+    );
     expect(
-      Number.isNaN(Date.parse(String(submittedBody?.startsAt))),
+      Number.isNaN(
+        Date.parse(
+          String((submittedBody as Record<string, unknown> | null)?.startsAt),
+        ),
+      ),
     ).toBe(false);
   });
 });

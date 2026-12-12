@@ -5,12 +5,51 @@ import { formatEventDate, formatInrPrice } from "../../lib/formatters";
 import { useAuth } from "../auth/AuthContext";
 import { fetchUpcomingEvents } from "../events/events.api";
 import type { EventItem } from "../events/events.types";
+import { createAdminEvent } from "./admin.api";
+import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
+import type { EventFormFieldErrors } from "./admin.validation";
+import { EventFormDialog } from "./EventFormDialog";
+
+function sortEventsByStartTime(items: EventItem[]): EventItem[] {
+  return [...items].sort(
+    (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
+  );
+}
+
+function mapApiFieldErrors(error: ApiError): EventFormFieldErrors {
+  const mapped: EventFormFieldErrors = {};
+  for (const detail of error.details) {
+    if (
+      detail.field === "eventCode" ||
+      detail.field === "name" ||
+      detail.field === "venue" ||
+      detail.field === "category" ||
+      detail.field === "startsAt" ||
+      detail.field === "ticketPrice" ||
+      detail.field === "availableSeats"
+    ) {
+      mapped[detail.field] = detail.message;
+    }
+  }
+  return mapped;
+}
 
 export function AdminDashboardPage() {
   const { accessToken, clearSession } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const [formState, setFormState] = useState<{
+    mode: "create" | "edit";
+    event?: EventItem;
+  } | null>(null);
+  const [isFormSubmitting, setIsFormSubmitting] = useState(false);
+  const [formServerError, setFormServerError] = useState<string | null>(null);
+  const [formFieldErrors, setFormFieldErrors] = useState<EventFormFieldErrors>(
+    {},
+  );
 
   const loadEvents = useCallback(async () => {
     if (!accessToken) {
@@ -39,6 +78,48 @@ export function AdminDashboardPage() {
     void loadEvents();
   }, [loadEvents]);
 
+  function openCreateDialog() {
+    setFormServerError(null);
+    setFormFieldErrors({});
+    setStatusMessage(null);
+    setFormState({ mode: "create" });
+  }
+
+  async function handleCreateSubmit(payload: CreateEventPayload) {
+    if (!accessToken || isFormSubmitting) {
+      return;
+    }
+    setIsFormSubmitting(true);
+    setFormServerError(null);
+    setFormFieldErrors({});
+    try {
+      const response = await createAdminEvent(
+        payload,
+        accessToken,
+        clearSession,
+      );
+      setEvents((prev) => sortEventsByStartTime([...prev, response.event]));
+      setFormState(null);
+      setStatusMessage(`Created "${response.event.name}".`);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          return;
+        }
+        setFormFieldErrors(mapApiFieldErrors(error));
+        setFormServerError(formatApiErrorMessage(error));
+      } else {
+        setFormServerError("Unable to create event. Please try again.");
+      }
+    } finally {
+      setIsFormSubmitting(false);
+    }
+  }
+
+  function handleEditSubmit(_eventId: string, _payload: UpdateEventPayload) {
+    // Wired in F6.05
+  }
+
   return (
     <section aria-labelledby="admin-dashboard-heading" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -61,11 +142,21 @@ export function AdminDashboardPage() {
         </div>
         <button
           type="button"
+          onClick={openCreateDialog}
           className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
         >
           Create Event
         </button>
       </div>
+
+      {statusMessage && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          {statusMessage}
+        </div>
+      )}
 
       {loading && (
         <p className="text-sm text-neutral-600" role="status">
@@ -179,6 +270,25 @@ export function AdminDashboardPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {formState && (
+        <EventFormDialog
+          mode={formState.mode}
+          initialEvent={formState.event}
+          isSubmitting={isFormSubmitting}
+          serverError={formServerError}
+          serverFieldErrors={formFieldErrors}
+          onClose={() => {
+            if (!isFormSubmitting) {
+              setFormState(null);
+            }
+          }}
+          onSubmitCreate={(payload) => void handleCreateSubmit(payload)}
+          onSubmitEdit={(eventId, payload) =>
+            void handleEditSubmit(eventId, payload)
+          }
+        />
       )}
     </section>
   );
