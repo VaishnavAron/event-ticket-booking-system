@@ -354,4 +354,92 @@ describe("Event detail and booking", () => {
     await user.click(confirmButton);
     expect(screen.getByRole("alert")).toHaveTextContent(/only 4 seats/i);
   });
+
+  it("F4.06 prevents duplicate booking requests on repeated clicks while pending", async () => {
+    const eventId = "44444444-4444-4444-8444-444444444444";
+    let bookRequests = 0;
+    let releaseBooking!: () => void;
+    const bookingGate = new Promise<void>((resolve) => {
+      releaseBooking = resolve;
+    });
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: eventId,
+                eventCode: "DEMO-MUM-01",
+                name: "Harbour After Dark",
+                venue: "Lantern Dock Hall, Mumbai",
+                category: "concert",
+                startsAt: "2027-06-05T19:30:00+05:30",
+                ticketPrice: "850.00",
+                availableSeats: 10,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.post(`http://localhost:3000/api/events/${eventId}/book`, async () => {
+        bookRequests += 1;
+        await bookingGate;
+        return HttpResponse.json(
+          {
+            booking: {
+              id: "bkg_99",
+              userId: "usr_1",
+              event: {
+                id: eventId,
+                name: "Harbour After Dark",
+                startsAt: "2027-06-05T14:00:00.000Z",
+              },
+              tickets: 1,
+              totalPrice: "850.00",
+              bookedAt: "2027-01-01T10:00:00.000Z",
+              status: "CONFIRMED",
+            },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /book tickets/i }),
+    );
+    const confirmButton = screen.getByRole("button", {
+      name: /confirm booking/i,
+    });
+    await user.click(confirmButton);
+
+    expect(confirmButton).toBeDisabled();
+    await user.click(confirmButton);
+    expect(bookRequests).toBe(1);
+
+    releaseBooking();
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+  });
 });
