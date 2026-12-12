@@ -110,6 +110,22 @@ test.each([
   expect(response.body).toEqual({ event: { ...input, id: stored.id, eventCode, startsAt } });
 });
 
+test("rejects event text that cannot be stored safely in PostgreSQL", async () => {
+  const response = await request(app)
+    .post("/api/events")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({ ...eventInput, eventCode: "X".repeat(4096), name: "Jazz\u0000Evening" })
+    .expect(400);
+
+  expect(response.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([
+      expect.objectContaining({ field: "eventCode" }),
+      expect.objectContaining({ field: "name" }),
+    ]),
+  });
+});
+
 test("rejects a duplicate normalized event code and keeps one event", async () => {
   await request(app)
     .post("/api/events")
