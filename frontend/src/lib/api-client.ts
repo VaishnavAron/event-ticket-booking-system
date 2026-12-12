@@ -30,6 +30,16 @@ export class ApiError extends Error {
   }
 }
 
+export function formatApiErrorMessage(error: ApiError): string {
+  if (error.details.length === 0) {
+    return error.message;
+  }
+  const detailText = error.details
+    .map((detail) => `${detail.field}: ${detail.message}`)
+    .join(" ");
+  return `${error.message} ${detailText}`;
+}
+
 export interface ApiRequestOptions {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;

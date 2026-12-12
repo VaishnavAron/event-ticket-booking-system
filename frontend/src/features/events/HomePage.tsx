@@ -1,7 +1,7 @@
 import { CalendarDays, MapPin, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ApiError } from "../../lib/api-client";
+import { ApiError, formatApiErrorMessage } from "../../lib/api-client";
 import { useAuth } from "../auth/AuthContext";
 import { EventCard } from "./EventCard";
 import { EventFilterBar } from "./EventFilterBar";
@@ -179,7 +179,7 @@ export function HomePage() {
       setEvents(response.events);
     } catch (error) {
       if (error instanceof ApiError) {
-        setErrorMessage(error.message);
+        setErrorMessage(formatApiErrorMessage(error));
       } else {
         setErrorMessage("Unable to load upcoming events. Please try again.");
       }
