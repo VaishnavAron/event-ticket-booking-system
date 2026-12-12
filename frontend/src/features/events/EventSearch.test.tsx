@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { server } from "../../test/server";
@@ -550,6 +550,79 @@ describe("Event search and filters", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /maximum price must not be below the minimum price/i,
+    );
+  });
+
+  it("preserves browser back and forward history for search and location changes", async () => {
+    function HistoryControls() {
+      const navigate = useNavigate();
+      const location = useLocation();
+      return (
+        <div>
+          <span data-testid="location-search">{location.search}</span>
+          <button type="button" onClick={() => navigate(-1)}>
+            History Back
+          </button>
+          <button type="button" onClick={() => navigate(1)}>
+            History Forward
+          </button>
+        </div>
+      );
+    }
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+      http.get("http://localhost:3000/api/events/search", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <HistoryControls />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming events" }),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/search events/i), "Jazz");
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
+    expect(screen.getByTestId("location-search")).toHaveTextContent(
+      /^\?name=Jazz$/,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Location"), "Mumbai");
+    expect(screen.getByTestId("location-search")).toHaveTextContent(
+      /^\?name=Jazz&venue=Mumbai$/,
+    );
+
+    await user.click(screen.getByRole("button", { name: "History Back" }));
+    expect(screen.getByTestId("location-search")).toHaveTextContent(
+      /^\?name=Jazz$/,
+    );
+
+    await user.click(screen.getByRole("button", { name: "History Forward" }));
+    expect(screen.getByTestId("location-search")).toHaveTextContent(
+      /^\?name=Jazz&venue=Mumbai$/,
     );
   });
 });
