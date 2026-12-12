@@ -1,8 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
+import { server } from "../../test/server";
+
+function LocationObserver() {
+  const location = useLocation();
+  return <span data-testid="location-pathname">{location.pathname}</span>;
+}
 
 describe("Login page", () => {
   it("renders an accessible email and password form when navigating to /login", async () => {
@@ -49,5 +56,45 @@ describe("Login page", () => {
     expect(
       screen.getByText(/password must be at least 8 characters/i),
     ).toBeInTheDocument();
+  });
+
+  it("submits normalized credentials, establishes in-memory session, and navigates to homepage", async () => {
+    let capturedBody: unknown = null;
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "  Sam@Example.com ");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("button", { name: /log out/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("sam@example.com")).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/");
+    expect(capturedBody).toEqual({
+      email: "sam@example.com",
+      password: "password123",
+    });
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 });
