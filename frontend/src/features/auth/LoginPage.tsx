@@ -7,9 +7,11 @@ import {
   type AuthValidationErrors,
 } from "./auth.validation";
 import { useAuth } from "./AuthContext";
+import { getSafeRedirectTarget } from "./redirect";
 
 interface LoginLocationState {
   registeredMessage?: string;
+  from?: string;
 }
 
 export function LoginPage() {
@@ -37,7 +39,7 @@ export function LoginPage() {
       accessToken: response.accessToken,
       user: response.user,
     });
-    navigate("/", { replace: true });
+    navigate(getSafeRedirectTarget(state?.from), { replace: true });
   }
 
   return (
