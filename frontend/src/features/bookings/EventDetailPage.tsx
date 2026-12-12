@@ -44,6 +44,7 @@ export function EventDetailPage() {
       : FALLBACK_EVENT_IMAGE,
   );
   const [isLoading, setIsLoading] = useState(!initialEvent);
+  const [isRefreshingAvailability, setIsRefreshingAvailability] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -60,6 +61,7 @@ export function EventDetailPage() {
       if (!silent) {
         setIsLoading(true);
       }
+      setIsRefreshingAvailability(true);
       setErrorMessage(null);
       try {
         const response = await fetchUpcomingEvents(accessToken, clearSession);
@@ -75,6 +77,7 @@ export function EventDetailPage() {
           setErrorMessage("Unable to load event details. Please try again.");
         }
       } finally {
+        setIsRefreshingAvailability(false);
         if (!silent) {
           setIsLoading(false);
         }
@@ -84,9 +87,7 @@ export function EventDetailPage() {
   );
 
   useEffect(() => {
-    if (!initialEvent) {
-      void loadEvent();
-    }
+    void loadEvent(Boolean(initialEvent));
   }, [initialEvent, loadEvent]);
 
   async function handleConfirmBooking(tickets: number) {
@@ -171,18 +172,23 @@ export function EventDetailPage() {
   const started = isEventStarted(event.startsAt);
   const soldOut = event.availableSeats <= 0;
   const unavailable = started || soldOut;
+  const bookingDisabled = unavailable || isRefreshingAvailability;
 
-  const availabilityLabel = started
-    ? "Event started"
-    : soldOut
-      ? "Sold out"
-      : `${event.availableSeats} ${event.availableSeats === 1 ? "seat" : "seats"} available`;
+  const availabilityLabel = isRefreshingAvailability
+    ? "Checking availability..."
+    : started
+      ? "Event started"
+      : soldOut
+        ? "Sold out"
+        : `${event.availableSeats} ${event.availableSeats === 1 ? "seat" : "seats"} available`;
 
   const actionLabel = started
     ? "Event started"
     : soldOut
       ? "Sold out"
-      : "Book tickets";
+      : isRefreshingAvailability
+        ? "Checking availability..."
+        : "Book tickets";
 
   return (
     <div className="space-y-6 pb-20 sm:pb-6">
@@ -317,13 +323,13 @@ export function EventDetailPage() {
               </div>
               <button
                 type="button"
-                disabled={unavailable}
+                disabled={bookingDisabled}
                 onClick={() => {
                   setBookingError(null);
                   setIsDialogOpen(true);
                 }}
                 className={
-                  unavailable
+                  bookingDisabled
                     ? "cursor-not-allowed rounded-xl bg-neutral-200 px-5 py-2.5 text-sm font-semibold text-neutral-500 sm:bg-neutral-700 sm:px-6 sm:py-3 sm:text-neutral-400"
                     : "rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-500 sm:px-6 sm:py-3"
                 }
