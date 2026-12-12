@@ -9,6 +9,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   server.resetHandlers();
 });
 

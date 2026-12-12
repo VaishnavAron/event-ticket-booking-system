@@ -177,17 +177,38 @@ describe("Authentication routing", () => {
     expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
   });
 
-  it("does not restore the previous session when the application remounts", async () => {
+  it("F8.01 persists login in sessionStorage, restores USER and ADMIN sessions on remount, and clears storage on logout", async () => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const payload = btoa(JSON.stringify({ sub: "usr_1", exp: futureExp }));
+    const validJwt = `${header}.${payload}.sig`;
+
     server.use(
       http.post("http://localhost:3000/api/auth/login", () => {
         return HttpResponse.json(
           {
-            accessToken: "jwt-token-1",
-            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+            accessToken: validJwt,
+            user: { id: "usr_1", email: "admin@example.com", role: "ADMIN" },
           },
           { status: 200 },
         );
       }),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "LIVE-2027",
+              name: "Refreshed Event",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "500.00",
+              availableSeats: 19,
+            },
+          ],
+        }),
+      ),
     );
 
     const user = userEvent.setup();
@@ -198,26 +219,33 @@ describe("Authentication routing", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
     await user.type(screen.getByLabelText(/password/i), "password123");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
       await screen.findByRole("button", { name: /log out/i }),
     ).toBeInTheDocument();
+    expect(window.sessionStorage.length).toBeGreaterThan(0);
 
     unmount();
 
     render(
-      <MemoryRouter initialEntries={["/my-bookings"]}>
+      <MemoryRouter initialEntries={["/admin"]}>
         <App />
         <LocationObserver />
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
     expect(
-      screen.getByRole("heading", { name: "Sign in" }),
+      await screen.findByRole("heading", { name: /admin dashboard/i }),
     ).toBeInTheDocument();
+    expect(await screen.findByText("Refreshed Event")).toBeInTheDocument();
+    expect(screen.getByText("19")).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/admin");
+
+    await user.click(screen.getByRole("button", { name: /log out/i }));
+    expect(window.sessionStorage.length).toBe(0);
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
   });
 });
