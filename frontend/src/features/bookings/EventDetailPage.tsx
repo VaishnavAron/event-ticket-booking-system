@@ -1,4 +1,11 @@
-import { ArrowLeft, Calendar, MapPin, Tag, Ticket } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  MapPin,
+  Tag,
+  Ticket,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ApiError, formatApiErrorMessage } from "../../lib/api-client";
@@ -14,6 +21,9 @@ import {
   getCategoryImagePath,
 } from "../events/events.constants";
 import type { EventItem } from "../events/events.types";
+import { bookEventTickets } from "./bookings.api";
+import type { BookingResource } from "./bookings.types";
+import { TicketQuantityDialog } from "./TicketQuantityDialog";
 
 interface EventDetailLocationState {
   event?: EventItem;
@@ -29,40 +39,86 @@ export function EventDetailPage() {
   const { accessToken, clearSession } = useAuth();
   const [event, setEvent] = useState<EventItem | null>(initialEvent);
   const [imageSrc, setImageSrc] = useState(() =>
-    initialEvent ? getCategoryImagePath(initialEvent.category) : FALLBACK_EVENT_IMAGE,
+    initialEvent
+      ? getCategoryImagePath(initialEvent.category)
+      : FALLBACK_EVENT_IMAGE,
   );
   const [isLoading, setIsLoading] = useState(!initialEvent);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const loadEvent = useCallback(async () => {
-    if (!accessToken || !id) {
-      return;
-    }
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const response = await fetchUpcomingEvents(accessToken, clearSession);
-      const found = response.events.find((item) => item.id === id) ?? null;
-      setEvent(found);
-      if (found) {
-        setImageSrc(getCategoryImagePath(found.category));
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] =
+    useState<BookingResource | null>(null);
+
+  const loadEvent = useCallback(
+    async (silent = false) => {
+      if (!accessToken || !id) {
+        return;
       }
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(formatApiErrorMessage(error));
-      } else {
-        setErrorMessage("Unable to load event details. Please try again.");
+      if (!silent) {
+        setIsLoading(true);
       }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [accessToken, clearSession, id]);
+      setErrorMessage(null);
+      try {
+        const response = await fetchUpcomingEvents(accessToken, clearSession);
+        const found = response.events.find((item) => item.id === id) ?? null;
+        setEvent(found);
+        if (found) {
+          setImageSrc(getCategoryImagePath(found.category));
+        }
+      } catch (error) {
+        if (error instanceof ApiError) {
+          setErrorMessage(formatApiErrorMessage(error));
+        } else {
+          setErrorMessage("Unable to load event details. Please try again.");
+        }
+      } finally {
+        if (!silent) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [accessToken, clearSession, id],
+  );
 
   useEffect(() => {
     if (!initialEvent) {
       void loadEvent();
     }
   }, [initialEvent, loadEvent]);
+
+  async function handleConfirmBooking(tickets: number) {
+    if (!accessToken || !event || isSubmitting) {
+      return;
+    }
+    setIsSubmitting(true);
+    setBookingError(null);
+    try {
+      const response = await bookEventTickets(
+        event.id,
+        tickets,
+        accessToken,
+        clearSession,
+      );
+      setConfirmedBooking(response.booking);
+      setIsDialogOpen(false);
+      await loadEvent(true);
+    } catch (error) {
+      setConfirmedBooking(null);
+      if (error instanceof ApiError) {
+        setBookingError(formatApiErrorMessage(error));
+        if (error.status === 409 || error.status === 404) {
+          await loadEvent(true);
+        }
+      } else {
+        setBookingError("Unable to complete booking. Please try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -139,6 +195,47 @@ export function EventDetailPage() {
           Back to events
         </Link>
       </div>
+
+      {confirmedBooking ? (
+        <section
+          role="status"
+          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900"
+        >
+          <div className="flex items-start gap-3">
+            <CheckCircle2
+              className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+              aria-hidden="true"
+            />
+            <div className="space-y-1 text-sm">
+              <h2 className="text-base font-bold">Booking confirmed</h2>
+              <p>
+                Reference:{" "}
+                <span className="font-mono font-semibold">
+                  {confirmedBooking.id}
+                </span>{" "}
+                • Status:{" "}
+                <span className="font-semibold">{confirmedBooking.status}</span>
+              </p>
+              <p>
+                {confirmedBooking.tickets}{" "}
+                {confirmedBooking.tickets === 1 ? "ticket" : "tickets"} • Total
+                paid:{" "}
+                <span className="font-semibold">
+                  {formatInrPrice(confirmedBooking.totalPrice)}
+                </span>
+              </p>
+              <p className="pt-1">
+                <Link
+                  to="/my-bookings"
+                  className="font-semibold text-emerald-800 underline hover:text-emerald-700"
+                >
+                  View My Bookings
+                </Link>
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="overflow-hidden rounded-3xl bg-neutral-900 text-white shadow-lg">
         <div className="grid gap-6 p-6 md:grid-cols-12 md:p-8">
@@ -221,6 +318,10 @@ export function EventDetailPage() {
               <button
                 type="button"
                 disabled={unavailable}
+                onClick={() => {
+                  setBookingError(null);
+                  setIsDialogOpen(true);
+                }}
                 className={
                   unavailable
                     ? "cursor-not-allowed rounded-xl bg-neutral-200 px-5 py-2.5 text-sm font-semibold text-neutral-500 sm:bg-neutral-700 sm:px-6 sm:py-3 sm:text-neutral-400"
@@ -233,6 +334,20 @@ export function EventDetailPage() {
           </div>
         </div>
       </section>
+
+      {isDialogOpen ? (
+        <TicketQuantityDialog
+          event={event}
+          isSubmitting={isSubmitting}
+          submitError={bookingError}
+          onClose={() => {
+            if (!isSubmitting) {
+              setIsDialogOpen(false);
+            }
+          }}
+          onConfirm={handleConfirmBooking}
+        />
+      ) : null}
     </div>
   );
 }
