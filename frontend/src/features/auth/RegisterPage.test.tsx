@@ -134,4 +134,21 @@ describe("Registration page", () => {
       within(screen.getByRole("banner")).getByRole("link", { name: "Sign in" }),
     ).toBeInTheDocument();
   });
+
+  it("counts Unicode code points rather than UTF-16 code units for password minimum length", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "😀😀😀😀");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      screen.getByText(/password must be at least 8 characters/i),
+    ).toBeInTheDocument();
+  });
 });
