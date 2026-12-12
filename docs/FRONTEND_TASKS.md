@@ -123,6 +123,18 @@ Implement public guest discovery shell with sign-in CTA and no protected API req
 - [ ] F3.02 — Combined category, location, date and price filters send the correct query parameters and render matching results.
 - [ ] F3.03 — Invalid or reversed filter ranges display validation feedback without submitting an API request.
 - [ ] F3.04 — Reset clears all filters and reloads upcoming events.
+
+Correction & alignment scenarios implemented (pending user independent review for final F3 acceptance):
+- Price normalization (`1` → `1.00`, `10.5` → `10.50`) and exact `BigInt` paise range validation without float precision loss.
+- Pre-fetch validation of URL-derived filters including rollover calendar dates (`2027-02-30`).
+- Local calendar date display in `EventFilterBar` for `Today` / `This weekend` shortcuts.
+- Display of backend `ApiError.details` field-level validation messages.
+- Browser back/forward history preservation for navbar search and location changes.
+- Option B collapsible `EventFilterBar` behind `Filters` toggle with active count badge and visible `Reset`.
+- Unicode code-point password length (`Array.from`) and backend-aligned email regex (`sam..user@example.com` rejected).
+
+Verification evidence (agent-run): 35 tests passed across 7 files (`17.25s`), `tsc --noEmit` passed, `vite build` passed (`1.38s`), coverage `89.68%` statements / `82.73%` branches / `88.54%` functions / `89.55%` lines; live backend (`http://localhost:3000`) verified `POST /api/auth/register` (`201`), `POST /api/auth/login` (`200`), `GET /api/events` (`200`, 10 events), `GET /api/events/search` (`200`, combined `minPrice=1.00&maxPrice=900.00`), and `400 VALIDATION_ERROR` on `?minPrice=1`.
+
 Implement all seven parameters, city selector, category tabs and date shortcuts, clear/reset, empty/error states. Manual verify each filter and combinations, invalid ranges and URL navigation.
 
 ### F4 — Booking detail and quantity
