@@ -1,6 +1,6 @@
 # Frontend development roadmap
 
-Status: F0 and F1 complete and independently verified (real backend integration pending). Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
+Status: F0, F1 and F2 complete and independently verified (authenticated live API verification pending). Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
 
 **Feature-level human control:** After explicit authorization of a frontend feature, Antigravity may execute individual TDD cycles and create properly attributed commits within that feature. The user approves requirements and architecture, independently verifies the feature and approves the next feature. No simultaneous Git writers; no destructive Git operations or shared-file edits. F0 and the first supervised F1 cycle retain their actual manual history.
 
@@ -111,13 +111,18 @@ Shared native-fetch client handles base URL, JSON/204, structured errors and Bea
 Use one new test case at a time; split scenarios when needed, never force a failure. Test API client behaviour with MSW and focused harnesses where real feature pages are not yet implemented. Validate against current contract (email trim/lowercase, password minimum eight characters and maximum 72 UTF-8 bytes; never trim password). Verify 403 preserves session, unsafe return destinations fall back to home, back navigation, both forms' loading/error states and role-aware navigation. Admin route authorization belongs to F6. Record any deferred secondary coverage explicitly.
 
 ### F2 — Upcoming events and home
-- [ ] Authenticated home loads and renders upcoming event cards from API.
-- [ ] Empty results display useful empty state.
+- [x] Authenticated home loads and renders upcoming event cards from API.
+- [x] Empty results display useful empty state.
+
+Independent verification: 22 tests passed across 6 files in 6.79 seconds; typecheck passed; production build passed in 970ms; coverage 89.71% statements, 79.16% branches, 93.02% functions, 89.71% lines; guest homepage visually inspected and approved; authenticated live API verification remains pending.
+
 Implement public guest discovery shell with sign-in CTA and no protected API requests; authenticated home shows actual events. Implement responsive shell, original visual styling, card details, category images and booking links. Every card has a Book action disabled for sold-out or started events; the detail page must enforce the same eligibility. Use licensed/original local images with fallback and alt text; do not commit third-party reference screenshots as application assets. Manual verify loading/network error/retry.
 
 ### F3 — Search, filters and location
-- [ ] Submitting search and selected filters sends correct encoded query and renders returned results.
-- [ ] Reset clears filters and reloads upcoming list.
+- [ ] F3.01 — Searching by event name sends the correctly encoded query and renders returned results.
+- [ ] F3.02 — Combined category, location, date and price filters send the correct query parameters and render matching results.
+- [ ] F3.03 — Invalid or reversed filter ranges display validation feedback without submitting an API request.
+- [ ] F3.04 — Reset clears all filters and reloads upcoming events.
 Implement all seven parameters, city selector, category tabs and date shortcuts, clear/reset, empty/error states. Manual verify each filter and combinations, invalid ranges and URL navigation.
 
 ### F4 — Booking detail and quantity
