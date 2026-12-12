@@ -212,4 +212,90 @@ describe("Event search and filters", () => {
       /start date must be before or equal to end date/i,
     );
   });
+
+  it("F3.04 resets all active filters and reloads the upcoming events list", async () => {
+    let upcomingCalls = 0;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        upcomingCalls += 1;
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: "evt_1",
+                eventCode: "DEMO-MUM-01",
+                name: "Harbour After Dark",
+                venue: "Lantern Dock Hall, Mumbai",
+                category: "concert",
+                startsAt: "2027-06-05T19:30:00+05:30",
+                ticketPrice: "850.00",
+                availableSeats: 72,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events/search", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: "evt_9",
+                eventCode: "JAZZ-01",
+                name: "Jazz & Blues Night",
+                venue: "City Hall, Mumbai",
+                category: "concert",
+                startsAt: "2027-07-01T19:00:00+05:30",
+                ticketPrice: "650.00",
+                availableSeats: 20,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Harbour After Dark" }),
+    ).toBeInTheDocument();
+    expect(upcomingCalls).toBe(1);
+
+    await user.type(screen.getByLabelText(/search events/i), "Jazz");
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Jazz & Blues Night" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^reset$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Harbour After Dark" }),
+    ).toBeInTheDocument();
+    expect(upcomingCalls).toBe(2);
+    expect(screen.getByLabelText(/search events/i)).toHaveValue("");
+  });
 });
