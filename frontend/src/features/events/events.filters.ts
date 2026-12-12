@@ -199,29 +199,35 @@ export function getThisWeekendBounds(now: Date = new Date()): {
   };
 }
 
+function compareNormalizedPrices(a: string, b: string): number {
+  const aPaise = BigInt(a.replace(".", ""));
+  const bPaise = BigInt(b.replace(".", ""));
+  if (aPaise < bPaise) return -1;
+  if (aPaise > bPaise) return 1;
+  return 0;
+}
+
 export function validateFilterRanges(
   filters: EventSearchFilters,
 ): string | null {
   const minRaw = filters.minPrice.trim();
   const maxRaw = filters.maxPrice.trim();
-  let minVal: number | null = null;
-  let maxVal: number | null = null;
+  const minNormalized = minRaw ? normalizePriceInput(minRaw) : "";
+  const maxNormalized = maxRaw ? normalizePriceInput(maxRaw) : "";
 
-  if (minRaw) {
-    minVal = Number(minRaw);
-    if (!Number.isFinite(minVal) || minVal < 0) {
-      return "Minimum price must be 0 or greater.";
-    }
+  if (minRaw && minNormalized === null) {
+    return "Enter a nonnegative decimal price with at most two fractional digits.";
   }
 
-  if (maxRaw) {
-    maxVal = Number(maxRaw);
-    if (!Number.isFinite(maxVal) || maxVal < 0) {
-      return "Maximum price must be 0 or greater.";
-    }
+  if (maxRaw && maxNormalized === null) {
+    return "Enter a nonnegative decimal price with at most two fractional digits.";
   }
 
-  if (minVal !== null && maxVal !== null && minVal > maxVal) {
+  if (
+    minNormalized &&
+    maxNormalized &&
+    compareNormalizedPrices(minNormalized, maxNormalized) > 0
+  ) {
     return "Minimum price cannot exceed maximum price.";
   }
 
