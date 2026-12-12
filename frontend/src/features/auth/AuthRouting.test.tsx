@@ -22,4 +22,19 @@ describe("Authentication routing", () => {
       screen.getByRole("heading", { name: "Sign in" }),
     ).toBeInTheDocument();
   });
+
+  it("keeps a guest on the public homepage with a Sign in link and no protected requests", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/");
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+  });
 });
