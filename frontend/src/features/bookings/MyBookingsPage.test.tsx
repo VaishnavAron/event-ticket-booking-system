@@ -251,4 +251,39 @@ describe("My Bookings page", () => {
     expect(cancelCalls).toBe(1);
     expect(cancelAuth).toBe("Bearer jwt-token-1");
   });
+
+  it("F5.04 displays a useful empty state with a Browse events link when user has no bookings", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json({ bookings: [] }, { status: 200 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "No bookings yet" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Browse events" }),
+    ).toHaveAttribute("href", "/");
+  });
 });
