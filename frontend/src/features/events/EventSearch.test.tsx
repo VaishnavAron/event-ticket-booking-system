@@ -349,4 +349,68 @@ describe("Event search and filters", () => {
     expect(lastParams!.get("minPrice")).toBe("1.00");
     expect(lastParams!.get("maxPrice")).toBe("9007199254740993.50");
   });
+
+  it("rejects excess price precision, negative values, invalid formats, and exact large reversed ranges", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming events" }),
+    ).toBeInTheDocument();
+
+    const minInput = screen.getByLabelText(/min price/i);
+    const maxInput = screen.getByLabelText(/max price/i);
+    const applyButton = screen.getByRole("button", { name: /apply filters/i });
+
+    await user.type(minInput, "12.345");
+    await user.click(applyButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /nonnegative decimal price with at most two fractional digits/i,
+    );
+
+    await user.clear(minInput);
+    await user.type(minInput, "-1.00");
+    await user.click(applyButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /nonnegative decimal price with at most two fractional digits/i,
+    );
+
+    await user.clear(minInput);
+    await user.type(maxInput, "1e2");
+    await user.click(applyButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /nonnegative decimal price with at most two fractional digits/i,
+    );
+
+    await user.clear(maxInput);
+    await user.type(minInput, "9007199254740993.02");
+    await user.type(maxInput, "9007199254740993.01");
+    await user.click(applyButton);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /minimum price cannot exceed maximum price/i,
+    );
+  });
 });
