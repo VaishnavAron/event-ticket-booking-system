@@ -8,6 +8,7 @@ import { allowFrontendOrigins } from "./middleware/frontend-cors";
 
 export const app = express();
 
+app.set("trust proxy", process.env.TRUST_PROXY_HOPS === "1" ? 1 : false);
 app.use(helmet({ strictTransportSecurity: process.env.NODE_ENV === "production" }));
 app.use("/api", allowFrontendOrigins);
 app.use(express.json());

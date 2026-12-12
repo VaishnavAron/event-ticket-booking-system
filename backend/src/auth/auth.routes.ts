@@ -10,6 +10,7 @@ function limitAuthAttempts() {
     limit: 20,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    validate: { xForwardedForHeader: false },
     message: {
       error: { code: "RATE_LIMITED", message: "Too many attempts. Try again later.", details: [] },
     },
