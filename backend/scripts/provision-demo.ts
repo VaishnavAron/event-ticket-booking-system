@@ -1,5 +1,7 @@
+import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcrypt";
-import type { Prisma, Role } from "../src/generated/prisma/client";
+import { credentialsSchema } from "../src/auth/auth.schema";
+import { PrismaClient, type Prisma, type Role } from "../src/generated/prisma/client";
 import { seedDemoEvents } from "./seed";
 
 type Credentials = { email: string; password: string };
@@ -39,4 +41,70 @@ export async function provisionDemo(
   const adminsCreated = await ensureAccount(transaction, admin, "ADMIN");
   const { inserted } = await seedDemoEvents(transaction, now);
   return { accountsCreated: usersCreated + adminsCreated, eventsInserted: inserted };
+}
+
+function hostedDemoTarget(): URL {
+  const expectedHost = process.env.DEMO_DATABASE_HOST;
+  const url = URL.parse(process.env.DEMO_DATABASE_URL ?? "");
+  if (
+    !url || !expectedHost || url.hostname !== expectedHost ||
+    url.protocol !== "postgresql:" || !url.hostname.endsWith(".neon.tech") ||
+    url.hostname.split(".")[0].endsWith("-pooler") ||
+    (url.port !== "" && url.port !== "5432") || url.pathname !== "/tickets_demo" ||
+    !url.username || !url.password || url.hash || url.search !== "?sslmode=verify-full"
+  ) {
+    throw new DemoProvisioningError("Expected the dedicated Neon tickets_demo target with its exact direct hostname and sslmode=verify-full.");
+  }
+  return url;
+}
+
+function demoCredentials(role: Role): Credentials {
+  const result = credentialsSchema.safeParse({
+    email: process.env[`DEMO_${role}_EMAIL`],
+    password: process.env[`DEMO_${role}_PASSWORD`],
+  });
+  if (!result.success) {
+    throw new DemoProvisioningError(`Set valid DEMO_${role}_EMAIL and DEMO_${role}_PASSWORD values.`);
+  }
+  return result.data;
+}
+
+async function main(): Promise<void> {
+  if (!process.argv.slice(2).includes("--apply")) {
+    throw new DemoProvisioningError("Explicit --apply authorization is required.");
+  }
+
+  const target = hostedDemoTarget();
+  const user = demoCredentials("USER");
+  const admin = demoCredentials("ADMIN");
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: target.href, connectionTimeoutMillis: 10_000 }),
+  });
+  try {
+    const [identity] = await prisma.$queryRaw<{ database: string; username: string; schema: string; now: Date }[]>`
+      SELECT current_database() AS database, current_user AS username, current_schema() AS schema,
+        clock_timestamp() AS now
+    `;
+    if (identity.database !== "tickets_demo" || identity.schema !== "public" ||
+      identity.username !== decodeURIComponent(target.username)) {
+      throw new DemoProvisioningError("Connected database, schema or role did not match the intended demo target.");
+    }
+
+    const result = await prisma.$transaction(
+      (transaction) => provisionDemo(transaction, user, admin, identity.now),
+      { timeout: 15_000 },
+    );
+    console.log(`Verified tickets_demo. Accounts created: ${result.accountsCreated}. Events inserted: ${result.eventsInserted}.`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+if (require.main === module) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof DemoProvisioningError
+      ? error.message
+      : "Demo provisioning failed. Check the intended target, TLS, migrations, and database permissions.");
+    process.exitCode = 1;
+  });
 }

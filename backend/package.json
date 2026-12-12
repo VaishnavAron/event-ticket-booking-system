@@ -14,8 +14,10 @@
     "test:coverage": "npm run test -- --coverage",
     "typecheck": "tsc --noEmit",
     "admin:provision": "tsx scripts/provision-admin.ts",
+    "demo:provision": "tsx scripts/provision-demo.ts",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx scripts/seed.ts",
     "db:migrate:test": "prisma migrate deploy --config prisma.test.config.ts"
   },
