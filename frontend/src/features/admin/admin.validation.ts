@@ -1,7 +1,59 @@
+import { EVENT_CATEGORIES, SEED_CITIES } from "../events/events.constants";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 
 export const POSTGRES_INT_MAX = 2_147_483_647;
 const MAX_EVENT_CODE_BYTES = 2048;
+export const CUSTOM_CATEGORY_VALUE = "__custom__";
+export const OTHER_CITY_VALUE = "__other__";
+
+export function parseCategorySelection(category: string): {
+  categorySelect: string;
+  customCategory: string;
+} {
+  const trimmed = category.trim();
+  if (!trimmed) {
+    return { categorySelect: EVENT_CATEGORIES[0], customCategory: "" };
+  }
+  const matched = EVENT_CATEGORIES.find(
+    (item) => item.toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (matched) {
+    return { categorySelect: matched, customCategory: "" };
+  }
+  return { categorySelect: CUSTOM_CATEGORY_VALUE, customCategory: trimmed };
+}
+
+export function parseVenueAndCity(venue: string): {
+  venueName: string;
+  city: string;
+} {
+  const trimmed = venue.trim();
+  for (const city of SEED_CITIES) {
+    const suffix = `, ${city}`;
+    if (trimmed.toLowerCase().endsWith(suffix.toLowerCase())) {
+      const venuePart = trimmed.slice(0, trimmed.length - suffix.length).trim();
+      if (venuePart.length > 0) {
+        return { venueName: venuePart, city };
+      }
+    }
+  }
+  return { venueName: trimmed, city: OTHER_CITY_VALUE };
+}
+
+export function combineVenueAndCity(venueName: string, city: string): string {
+  const trimmedVenue = venueName.trim();
+  if (!trimmedVenue) {
+    return "";
+  }
+  if (!city || city === OTHER_CITY_VALUE) {
+    return trimmedVenue;
+  }
+  const suffix = `, ${city}`;
+  if (trimmedVenue.toLowerCase().endsWith(suffix.toLowerCase())) {
+    return trimmedVenue;
+  }
+  return `${trimmedVenue}${suffix}`;
+}
 
 export interface EventFormValues {
   eventCode: string;

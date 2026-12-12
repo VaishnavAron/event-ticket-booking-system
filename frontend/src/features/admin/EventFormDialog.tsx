@@ -1,8 +1,14 @@
 import { useState, type FormEvent } from "react";
+import { EVENT_CATEGORIES, SEED_CITIES } from "../events/events.constants";
 import type { EventItem } from "../events/events.types";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 import {
+  CUSTOM_CATEGORY_VALUE,
+  OTHER_CITY_VALUE,
+  combineVenueAndCity,
   isoToLocalDateTimeInput,
+  parseCategorySelection,
+  parseVenueAndCity,
   validateCreateEventForm,
   validateUpdateEventForm,
   type EventFormFieldErrors,
@@ -30,18 +36,43 @@ export function EventFormDialog({
   onSubmitCreate,
   onSubmitEdit,
 }: EventFormDialogProps) {
-  const [values, setValues] = useState<EventFormValues>(() => ({
-    eventCode: initialEvent?.eventCode ?? "",
-    name: initialEvent?.name ?? "",
-    venue: initialEvent?.venue ?? "",
-    category: initialEvent?.category ?? "",
-    startsAtLocal: initialEvent
-      ? isoToLocalDateTimeInput(initialEvent.startsAt)
+  const [values, setValues] = useState<EventFormValues>(() => {
+    const initialCategory = initialEvent
+      ? parseCategorySelection(initialEvent.category)
+      : { categorySelect: EVENT_CATEGORIES[0], customCategory: "" };
+    const initialLocation = initialEvent
+      ? parseVenueAndCity(initialEvent.venue)
+      : { venueName: "", city: OTHER_CITY_VALUE };
+
+    return {
+      eventCode: initialEvent?.eventCode ?? "",
+      name: initialEvent?.name ?? "",
+      venue: initialLocation.venueName,
+      category:
+        initialCategory.categorySelect === CUSTOM_CATEGORY_VALUE
+          ? initialCategory.customCategory
+          : initialCategory.categorySelect,
+      startsAtLocal: initialEvent
+        ? isoToLocalDateTimeInput(initialEvent.startsAt)
+        : "",
+      ticketPrice: initialEvent?.ticketPrice ?? "",
+      availableSeats:
+        initialEvent !== undefined ? String(initialEvent.availableSeats) : "",
+    };
+  });
+  const [categorySelect, setCategorySelect] = useState<string>(() =>
+    initialEvent
+      ? parseCategorySelection(initialEvent.category).categorySelect
+      : EVENT_CATEGORIES[0],
+  );
+  const [customCategory, setCustomCategory] = useState<string>(() =>
+    initialEvent
+      ? parseCategorySelection(initialEvent.category).customCategory
       : "",
-    ticketPrice: initialEvent?.ticketPrice ?? "",
-    availableSeats:
-      initialEvent !== undefined ? String(initialEvent.availableSeats) : "",
-  }));
+  );
+  const [city, setCity] = useState<string>(() =>
+    initialEvent ? parseVenueAndCity(initialEvent.venue).city : OTHER_CITY_VALUE,
+  );
   const [clientErrors, setClientErrors] = useState<EventFormFieldErrors>({});
 
   const fieldErrors: EventFormFieldErrors = {
@@ -71,8 +102,17 @@ export function EventFormDialog({
       return;
     }
 
+    const resolvedValues: EventFormValues = {
+      ...values,
+      venue: combineVenueAndCity(values.venue, city),
+      category:
+        categorySelect === CUSTOM_CATEGORY_VALUE
+          ? customCategory
+          : categorySelect,
+    };
+
     if (mode === "create") {
-      const result = validateCreateEventForm(values);
+      const result = validateCreateEventForm(resolvedValues);
       if (!result.valid || !result.payload) {
         setClientErrors(result.errors);
         return;
@@ -85,7 +125,7 @@ export function EventFormDialog({
     if (!initialEvent) {
       return;
     }
-    const result = validateUpdateEventForm(values);
+    const result = validateUpdateEventForm(resolvedValues);
     if (!result.valid || !result.payload) {
       setClientErrors(result.errors);
       return;
@@ -193,24 +233,93 @@ export function EventFormDialog({
 
             <div>
               <label
+                htmlFor="admin-event-city"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                City
+              </label>
+              <select
+                id="admin-event-city"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+              >
+                {SEED_CITIES.map((seedCity) => (
+                  <option key={seedCity} value={seedCity}>
+                    {seedCity}
+                  </option>
+                ))}
+                <option value={OTHER_CITY_VALUE}>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
                 htmlFor="admin-event-category"
                 className="block text-sm font-medium text-neutral-700"
               >
                 Category
               </label>
-              <input
+              <select
                 id="admin-event-category"
-                type="text"
-                value={values.category}
-                onChange={(e) => updateField("category", e.target.value)}
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
-              />
+                value={categorySelect}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setCategorySelect(next);
+                  setClientErrors((prev) => {
+                    if (!("category" in prev)) {
+                      return prev;
+                    }
+                    const copy = { ...prev };
+                    delete copy.category;
+                    return copy;
+                  });
+                }}
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm capitalize focus:border-orange-500 focus:outline-none"
+              >
+                {EVENT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                  </option>
+                ))}
+                <option value={CUSTOM_CATEGORY_VALUE}>Custom</option>
+              </select>
               {fieldErrors.category && (
                 <p className="mt-1 text-xs text-red-700">
                   {fieldErrors.category}
                 </p>
               )}
             </div>
+
+            {categorySelect === CUSTOM_CATEGORY_VALUE && (
+              <div>
+                <label
+                  htmlFor="admin-event-custom-category"
+                  className="block text-sm font-medium text-neutral-700"
+                >
+                  Custom category
+                </label>
+                <input
+                  id="admin-event-custom-category"
+                  type="text"
+                  value={customCategory}
+                  onChange={(e) => {
+                    setCustomCategory(e.target.value);
+                    setClientErrors((prev) => {
+                      if (!("category" in prev)) {
+                        return prev;
+                      }
+                      const copy = { ...prev };
+                      delete copy.category;
+                      return copy;
+                    });
+                  }}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

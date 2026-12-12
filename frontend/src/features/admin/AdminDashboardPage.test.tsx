@@ -200,7 +200,7 @@ describe("Admin Dashboard and Event Management", () => {
       "Indie Acoustic Night",
     );
     await user.type(screen.getByLabelText(/venue/i), "Blue Frog, Mumbai");
-    await user.type(screen.getByLabelText(/category/i), "concert");
+    await user.selectOptions(screen.getByLabelText(/^category$/i), "concert");
     await user.type(screen.getByLabelText(/starts at/i), "2027-06-15T19:30");
     await user.type(screen.getByLabelText(/ticket price/i), "500");
     await user.type(screen.getByLabelText(/available seats/i), "120");
@@ -304,7 +304,7 @@ describe("Admin Dashboard and Event Management", () => {
     await user.type(screen.getByLabelText(/event code/i), "TEST-2027");
     await user.type(screen.getByLabelText(/event name/i), "Test Event");
     await user.type(screen.getByLabelText(/venue/i), "City Hall, Pune");
-    await user.type(screen.getByLabelText(/category/i), "concert");
+    await user.selectOptions(screen.getByLabelText(/^category$/i), "concert");
     await user.clear(screen.getByLabelText(/starts at/i));
     await user.type(screen.getByLabelText(/starts at/i), "2027-06-15T19:30");
     await user.clear(screen.getByLabelText(/ticket price/i));
@@ -553,7 +553,7 @@ describe("Admin Dashboard and Event Management", () => {
     await user.type(screen.getByLabelText(/event code/i), "JAZZ-2027");
     await user.type(screen.getByLabelText(/event name/i), "Duplicate Jazz");
     await user.type(screen.getByLabelText(/venue/i), "City Hall, Pune");
-    await user.type(screen.getByLabelText(/category/i), "concert");
+    await user.selectOptions(screen.getByLabelText(/^category$/i), "concert");
     await user.type(screen.getByLabelText(/starts at/i), "2027-06-15T19:30");
     await user.type(screen.getByLabelText(/ticket price/i), "750");
     await user.type(screen.getByLabelText(/available seats/i), "20");
