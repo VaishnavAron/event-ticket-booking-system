@@ -1,6 +1,15 @@
 import request from "supertest";
 import { app } from "../src/app";
 
+test("returns the JSON error contract for an unrecognized API route", async () => {
+  const response = await request(app).get("/api/unrecognized").expect(404);
+
+  expect(response.headers["content-type"]).toMatch(/json/);
+  expect(response.body).toEqual({
+    error: { code: "NOT_FOUND", message: "API route not found.", details: [] },
+  });
+});
+
 test.each(["register", "login"])(
   "returns a safe JSON error for malformed %s requests",
   async (route) => {
