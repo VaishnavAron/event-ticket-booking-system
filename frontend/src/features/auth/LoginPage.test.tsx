@@ -176,4 +176,49 @@ describe("Login page", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
   });
+
+  it("prevents duplicate requests while login submission is pending", async () => {
+    let requestCount = 0;
+    let releaseLogin!: () => void;
+    const loginGate = new Promise<void>((resolve) => {
+      releaseLogin = resolve;
+    });
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", async () => {
+        requestCount += 1;
+        await loginGate;
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+
+    const submitButton = screen.getByRole("button", { name: "Sign in" });
+    await user.click(submitButton);
+
+    expect(submitButton).toBeDisabled();
+    await user.click(submitButton);
+    expect(requestCount).toBe(1);
+
+    releaseLogin();
+    expect(
+      await screen.findByRole("button", { name: /log out/i }),
+    ).toBeInTheDocument();
+  });
 });
