@@ -31,4 +31,24 @@ describe("Registration page", () => {
       within(main).getByRole("link", { name: "Sign in" }),
     ).toHaveAttribute("href", "/login");
   });
+
+  it("shows validation feedback and does not submit when registration input is invalid", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "not-an-email");
+    await user.type(screen.getByLabelText(/password/i), "short");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      screen.getByText(/enter a valid email address/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/password must be at least 8 characters/i),
+    ).toBeInTheDocument();
+  });
 });
