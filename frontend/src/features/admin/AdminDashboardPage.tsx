@@ -5,7 +5,7 @@ import { formatEventDate, formatInrPrice } from "../../lib/formatters";
 import { useAuth } from "../auth/AuthContext";
 import { fetchUpcomingEvents } from "../events/events.api";
 import type { EventItem } from "../events/events.types";
-import { createAdminEvent } from "./admin.api";
+import { createAdminEvent, updateAdminEvent } from "./admin.api";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 import type { EventFormFieldErrors } from "./admin.validation";
 import { EventFormDialog } from "./EventFormDialog";
@@ -85,6 +85,13 @@ export function AdminDashboardPage() {
     setFormState({ mode: "create" });
   }
 
+  function openEditDialog(eventItem: EventItem) {
+    setFormServerError(null);
+    setFormFieldErrors({});
+    setStatusMessage(null);
+    setFormState({ mode: "edit", event: eventItem });
+  }
+
   async function handleCreateSubmit(payload: CreateEventPayload) {
     if (!accessToken || isFormSubmitting) {
       return;
@@ -116,8 +123,40 @@ export function AdminDashboardPage() {
     }
   }
 
-  function handleEditSubmit(_eventId: string, _payload: UpdateEventPayload) {
-    // Wired in F6.05
+  async function handleEditSubmit(eventId: string, payload: UpdateEventPayload) {
+    if (!accessToken || isFormSubmitting) {
+      return;
+    }
+    setIsFormSubmitting(true);
+    setFormServerError(null);
+    setFormFieldErrors({});
+    try {
+      const response = await updateAdminEvent(
+        eventId,
+        payload,
+        accessToken,
+        clearSession,
+      );
+      setEvents((prev) =>
+        sortEventsByStartTime(
+          prev.map((item) => (item.id === eventId ? response.event : item)),
+        ),
+      );
+      setFormState(null);
+      setStatusMessage(`Updated "${response.event.name}".`);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          return;
+        }
+        setFormFieldErrors(mapApiFieldErrors(error));
+        setFormServerError(formatApiErrorMessage(error));
+      } else {
+        setFormServerError("Unable to update event. Please try again.");
+      }
+    } finally {
+      setIsFormSubmitting(false);
+    }
   }
 
   return (
@@ -247,6 +286,7 @@ export function AdminDashboardPage() {
                     <div className="inline-flex items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => openEditDialog(eventItem)}
                         className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
                       >
                         Edit
