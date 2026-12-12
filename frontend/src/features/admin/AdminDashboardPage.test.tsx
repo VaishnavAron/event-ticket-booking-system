@@ -669,4 +669,120 @@ describe("Admin Dashboard and Event Management", () => {
     expect(addSeatsCalls).toBe(1);
     expect(addSeatsBody).toEqual({ seats: 50 });
   });
+
+  it("F7.01 provides category and city dropdowns with custom/other options, combines venue and city, and preserves them on edit", async () => {
+    let createdBody: Record<string, unknown> | null = null;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+            {
+              id: "evt-2",
+              eventCode: "WORK-2027",
+              name: "Pottery Workshop",
+              venue: "Jaipur Lawn",
+              category: "workshop",
+              startsAt: "2027-03-10T10:00:00.000Z",
+              ticketPrice: "400.00",
+              availableSeats: 20,
+            },
+          ],
+        }),
+      ),
+      http.post("http://localhost:3000/api/events", async ({ request }) => {
+        createdBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            event: {
+              id: "evt-3",
+              eventCode: "WORK-2028",
+              name: "Design Sprint",
+              venue: "Balgandharva Rangmandir, Pune",
+              category: "workshop",
+              startsAt: "2027-07-01T12:30:00.000Z",
+              ticketPrice: "600.00",
+              availableSeats: 30,
+            },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /create event/i }),
+    );
+
+    const categorySelect = screen.getByLabelText(/^category$/i);
+    expect(categorySelect.tagName).toBe("SELECT");
+    await user.selectOptions(categorySelect, "__custom__");
+    await user.type(screen.getByLabelText(/custom category/i), "workshop");
+
+    const citySelect = screen.getByLabelText(/^city$/i);
+    expect(citySelect.tagName).toBe("SELECT");
+    await user.selectOptions(citySelect, "Pune");
+
+    await user.type(screen.getByLabelText(/event code/i), "WORK-2028");
+    await user.type(screen.getByLabelText(/event name/i), "Design Sprint");
+    await user.type(
+      screen.getByLabelText(/venue/i),
+      "Balgandharva Rangmandir",
+    );
+    await user.type(screen.getByLabelText(/starts at/i), "2027-07-01T18:00");
+    await user.type(screen.getByLabelText(/ticket price/i), "600");
+    await user.type(screen.getByLabelText(/available seats/i), "30");
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    expect(await screen.findByText("Design Sprint")).toBeInTheDocument();
+    expect(createdBody).toMatchObject({
+      venue: "Balgandharva Rangmandir, Pune",
+      category: "workshop",
+    });
+
+    const editButtons = screen.getAllByRole("button", { name: /^edit$/i });
+    await user.click(editButtons[0]);
+    expect(screen.getByLabelText(/^category$/i)).toHaveValue("concert");
+    expect(screen.getByLabelText(/^city$/i)).toHaveValue("Pune");
+    expect(screen.getByLabelText(/venue/i)).toHaveValue("City Hall");
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    await user.click(editButtons[1]);
+    expect(screen.getByLabelText(/^category$/i)).toHaveValue("__custom__");
+    expect(screen.getByLabelText(/custom category/i)).toHaveValue("workshop");
+    expect(screen.getByLabelText(/^city$/i)).toHaveValue("__other__");
+    expect(screen.getByLabelText(/venue/i)).toHaveValue("Jaipur Lawn");
+  });
 });
