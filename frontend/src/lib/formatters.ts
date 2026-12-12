@@ -43,3 +43,21 @@ export function isEventStarted(
   }
   return timestamp <= nowMs;
 }
+
+export function calculateTotalPrice(
+  decimalUnitPrice: string,
+  quantity: number,
+): string {
+  const trimmed = decimalUnitPrice.trim();
+  const match = /^(\d{1,16})(?:\.(\d{1,2}))?$/.exec(trimmed);
+  if (!match || !Number.isInteger(quantity) || quantity < 0) {
+    return "0.00";
+  }
+  const intPart = BigInt(match[1]);
+  const fracPart = BigInt((match[2] ?? "").padEnd(2, "0"));
+  const unitPaise = intPart * 100n + fracPart;
+  const totalPaise = unitPaise * BigInt(quantity);
+  const whole = totalPaise / 100n;
+  const cents = totalPaise % 100n;
+  return `${whole.toString()}.${cents.toString().padStart(2, "0")}`;
+}
