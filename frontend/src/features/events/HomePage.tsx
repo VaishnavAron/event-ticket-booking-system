@@ -161,6 +161,15 @@ export function HomePage() {
     if (!accessToken) {
       return;
     }
+    if (hasActiveFilters(filters)) {
+      const rangeError = validateFilterRanges(filters);
+      if (rangeError) {
+        setValidationError(rangeError);
+        setErrorMessage(null);
+        setEvents([]);
+        return;
+      }
+    }
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -343,11 +352,20 @@ export function HomePage() {
       <EventFilterBar
         visibleOnMobile={showMobileFilters}
         draftFilters={draftFilters}
-        validationError={validationError}
+        validationError={null}
         onDraftChange={setDraftFilters}
         onSubmit={handleApplyFilters}
         onReset={handleResetFilters}
       />
+
+      {validationError ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          {validationError}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <div

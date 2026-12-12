@@ -78,7 +78,9 @@ export function hasActiveFilters(filters: EventSearchFilters): boolean {
   return API_FILTER_KEYS.some((key) => filters[key].trim().length > 0);
 }
 
-function toIsoBound(value: string, edge: "start" | "end"): string {
+const ISO_OFFSET_PATTERN = /T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
+
+function toIsoBound(value: string, edge: "start" | "end"): string | null {
   const trimmed = value.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const [year, month, day] = trimmed.split("-").map(Number);
@@ -86,14 +88,24 @@ function toIsoBound(value: string, edge: "start" | "end"): string {
       edge === "start"
         ? new Date(year, month - 1, day, 0, 0, 0, 0)
         : new Date(year, month - 1, day, 23, 59, 59, 999);
+    if (
+      localDate.getFullYear() !== year ||
+      localDate.getMonth() !== month - 1 ||
+      localDate.getDate() !== day
+    ) {
+      return null;
+    }
     return localDate.toISOString();
   }
 
-  const parsed = Date.parse(trimmed);
-  if (!Number.isNaN(parsed)) {
-    return new Date(parsed).toISOString();
+  if (!ISO_OFFSET_PATTERN.test(trimmed)) {
+    return null;
   }
-  return trimmed;
+  const parsed = Date.parse(trimmed);
+  if (Number.isNaN(parsed)) {
+    return null;
+  }
+  return new Date(parsed).toISOString();
 }
 
 const PRICE_INPUT_PATTERN = /^(\d{1,16})(?:\.(\d{1,2}))?$/;
@@ -120,10 +132,12 @@ export function buildApiSearchQuery(
   if (filters.venue.trim()) params.set("venue", filters.venue.trim());
   if (filters.category.trim()) params.set("category", filters.category.trim());
   if (filters.startsFrom.trim()) {
-    params.set("startsFrom", toIsoBound(filters.startsFrom, "start"));
+    const iso = toIsoBound(filters.startsFrom, "start");
+    if (iso) params.set("startsFrom", iso);
   }
   if (filters.startsTo.trim()) {
-    params.set("startsTo", toIsoBound(filters.startsTo, "end"));
+    const iso = toIsoBound(filters.startsTo, "end");
+    if (iso) params.set("startsTo", iso);
   }
   if (filters.minPrice.trim()) {
     params.set(
@@ -233,10 +247,17 @@ export function validateFilterRanges(
 
   const fromRaw = filters.startsFrom.trim();
   const toRaw = filters.startsTo.trim();
-  if (fromRaw && toRaw) {
-    const fromMs = Date.parse(toIsoBound(fromRaw, "start"));
-    const toMs = Date.parse(toIsoBound(toRaw, "end"));
-    if (!Number.isNaN(fromMs) && !Number.isNaN(toMs) && fromMs > toMs) {
+  const fromIso = fromRaw ? toIsoBound(fromRaw, "start") : null;
+  const toIso = toRaw ? toIsoBound(toRaw, "end") : null;
+
+  if ((fromRaw && fromIso === null) || (toRaw && toIso === null)) {
+    return "Enter a valid calendar date.";
+  }
+
+  if (fromIso && toIso) {
+    const fromMs = Date.parse(fromIso);
+    const toMs = Date.parse(toIso);
+    if (fromMs > toMs) {
       return "Start date must be before or equal to end date.";
     }
   }
