@@ -8,8 +8,9 @@ import {
   isEventStarted,
 } from "../../lib/formatters";
 import { useAuth } from "../auth/AuthContext";
-import { fetchMyBookings } from "./bookings.api";
+import { cancelBooking, fetchMyBookings } from "./bookings.api";
 import type { BookingResource } from "./bookings.types";
+import { CancelBookingDialog } from "./CancelBookingDialog";
 
 export function MyBookingsPage() {
   const { accessToken, clearSession } = useAuth();
@@ -17,29 +18,76 @@ export function MyBookingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const loadBookings = useCallback(async () => {
-    if (!accessToken) {
-      return;
-    }
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const response = await fetchMyBookings(accessToken, clearSession);
-      setBookings(response.bookings);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorMessage(formatApiErrorMessage(error));
-      } else {
-        setErrorMessage("Unable to load your bookings. Please try again.");
+  const [pendingCancelBooking, setPendingCancelBooking] =
+    useState<BookingResource | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  const loadBookings = useCallback(
+    async (silent = false) => {
+      if (!accessToken) {
+        return;
       }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [accessToken, clearSession]);
+      if (!silent) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const response = await fetchMyBookings(accessToken, clearSession);
+        setBookings(response.bookings);
+      } catch (error) {
+        if (error instanceof ApiError) {
+          setErrorMessage(formatApiErrorMessage(error));
+        } else {
+          setErrorMessage("Unable to load your bookings. Please try again.");
+        }
+      } finally {
+        if (!silent) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [accessToken, clearSession],
+  );
 
   useEffect(() => {
     void loadBookings();
   }, [loadBookings]);
+
+  async function handleConfirmCancellation() {
+    if (!accessToken || !pendingCancelBooking || isCancelling) {
+      return;
+    }
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      const response = await cancelBooking(
+        pendingCancelBooking.id,
+        accessToken,
+        clearSession,
+      );
+      setBookings((prev) =>
+        prev.map((item) =>
+          item.id === response.booking.id ? response.booking : item,
+        ),
+      );
+      setPendingCancelBooking(null);
+      await loadBookings(true);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setCancelError(formatApiErrorMessage(error));
+        setPendingCancelBooking(null);
+        if (error.status === 409 || error.status === 404) {
+          await loadBookings(true);
+        }
+      } else {
+        setCancelError("Unable to cancel this booking. Please try again.");
+        setPendingCancelBooking(null);
+      }
+    } finally {
+      setIsCancelling(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -57,6 +105,15 @@ export function MyBookingsPage() {
           </h1>
         </div>
       </div>
+
+      {cancelError ? (
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          {cancelError}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <div
@@ -183,6 +240,10 @@ export function MyBookingsPage() {
                     <button
                       type="button"
                       disabled={ineligible}
+                      onClick={() => {
+                        setCancelError(null);
+                        setPendingCancelBooking(booking);
+                      }}
                       className={
                         ineligible
                           ? "cursor-not-allowed rounded-lg bg-neutral-100 px-4 py-2 text-sm font-semibold text-neutral-400"
@@ -198,6 +259,19 @@ export function MyBookingsPage() {
           })}
         </section>
       )}
+
+      {pendingCancelBooking ? (
+        <CancelBookingDialog
+          booking={pendingCancelBooking}
+          isCancelling={isCancelling}
+          onClose={() => {
+            if (!isCancelling) {
+              setPendingCancelBooking(null);
+            }
+          }}
+          onConfirm={handleConfirmCancellation}
+        />
+      ) : null}
     </div>
   );
 }
