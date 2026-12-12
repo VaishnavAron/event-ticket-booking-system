@@ -1,5 +1,8 @@
 import type { FormEvent } from "react";
-import type { EventSearchFilters } from "./events.filters";
+import {
+  formatDateInputValue,
+  type EventSearchFilters,
+} from "./events.filters";
 
 interface EventFilterBarProps {
   visibleOnMobile: boolean;
@@ -60,11 +63,7 @@ export function EventFilterBar({
           <input
             id="filter-starts-from"
             type="date"
-            value={
-              draftFilters.startsFrom.includes("T")
-                ? draftFilters.startsFrom.slice(0, 10)
-                : draftFilters.startsFrom
-            }
+            value={formatDateInputValue(draftFilters.startsFrom)}
             onChange={(event) =>
               onDraftChange((prev) => ({
                 ...prev,
@@ -85,11 +84,7 @@ export function EventFilterBar({
           <input
             id="filter-starts-to"
             type="date"
-            value={
-              draftFilters.startsTo.includes("T")
-                ? draftFilters.startsTo.slice(0, 10)
-                : draftFilters.startsTo
-            }
+            value={formatDateInputValue(draftFilters.startsTo)}
             onChange={(event) =>
               onDraftChange((prev) => ({
                 ...prev,

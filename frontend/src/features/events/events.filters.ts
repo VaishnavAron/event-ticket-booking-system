@@ -154,6 +154,23 @@ export function buildApiSearchQuery(
   return params;
 }
 
+export function formatDateInputValue(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed || /^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+  const parsed = Date.parse(trimmed);
+  if (Number.isNaN(parsed)) {
+    return "";
+  }
+  const local = new Date(parsed);
+  return [
+    local.getFullYear(),
+    String(local.getMonth() + 1).padStart(2, "0"),
+    String(local.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
 export function getTodayBounds(now: Date = new Date()): {
   startsFrom: string;
   startsTo: string;
