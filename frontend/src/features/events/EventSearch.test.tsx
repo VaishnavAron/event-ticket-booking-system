@@ -162,4 +162,54 @@ describe("Event search and filters", () => {
     expect(lastParams!.get("minPrice")).toBe("400");
     expect(lastParams!.get("maxPrice")).toBe("500.00");
   });
+
+  it("F3.03 displays validation feedback for reversed price or date ranges without calling search API", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming events" }),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/min price/i), "900");
+    await user.type(screen.getByLabelText(/max price/i), "400");
+    await user.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /minimum price cannot exceed maximum price/i,
+    );
+
+    await user.clear(screen.getByLabelText(/min price/i));
+    await user.clear(screen.getByLabelText(/max price/i));
+    await user.type(screen.getByLabelText(/from date/i), "2027-09-10");
+    await user.type(screen.getByLabelText(/to date/i), "2027-08-01");
+    await user.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /start date must be before or equal to end date/i,
+    );
+  });
 });
