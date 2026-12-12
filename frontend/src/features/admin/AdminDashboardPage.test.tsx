@@ -63,4 +63,71 @@ describe("Admin Dashboard and Event Management", () => {
     ).not.toBeInTheDocument();
     expect(adminMutationCalled).toBe(false);
   });
+
+  it("F6.02 allows an authenticated admin to open the dashboard and view the event management list", async () => {
+    let sawAdminHeader = false;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", ({ request }) => {
+        if (request.headers.get("authorization") === "Bearer admin-jwt") {
+          sawAdminHeader = true;
+        }
+        return HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+          ],
+        });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+    const adminLink = await screen.findByRole("link", { name: /^admin$/i });
+    await user.click(adminLink);
+
+    expect(
+      await screen.findByRole("heading", { name: /admin dashboard/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/admin");
+    expect(await screen.findByText("Jazz Evening")).toBeInTheDocument();
+    expect(screen.getByText("JAZZ-2027")).toBeInTheDocument();
+    expect(screen.getByText("City Hall, Pune")).toBeInTheDocument();
+    expect(screen.getByText(/45/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /create event/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /back to events/i }),
+    ).toBeInTheDocument();
+    expect(sawAdminHeader).toBe(true);
+  });
 });
