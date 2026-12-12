@@ -97,4 +97,41 @@ describe("Login page", () => {
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });
+
+  it("displays an error and remains unauthenticated when credentials are invalid", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "INVALID_CREDENTIALS",
+              message: "Invalid email or password.",
+              details: [],
+            },
+          },
+          { status: 401 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "wrongpassword");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByText("Invalid email or password."),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+    expect(
+      screen.queryByRole("button", { name: /log out/i }),
+    ).not.toBeInTheDocument();
+  });
 });
