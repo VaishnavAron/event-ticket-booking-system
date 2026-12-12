@@ -4,7 +4,7 @@ import type { ZodError } from "zod";
 export function sendValidationError(response: Response, error: ZodError): void {
   sendValidationDetails(response, error.issues.map((issue) => ({
     field: issue.path.join(".") || "body",
-    message: issue.message,
+    message: issue.code === "unrecognized_keys" ? "Remove unexpected fields." : issue.message,
   })));
 }
 
