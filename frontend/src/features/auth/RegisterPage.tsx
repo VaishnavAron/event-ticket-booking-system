@@ -1,14 +1,25 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import {
+  validateAuthCredentials,
+  type AuthValidationErrors,
+} from "./auth.validation";
 
 export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const errors = validateAuthCredentials(email, password);
+    setFieldErrors(errors);
+  }
 
   return (
     <section className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-xs">
       <h1 className="text-2xl font-bold text-neutral-900">Create account</h1>
-      <form className="mt-5 space-y-4" noValidate>
+      <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
         <div>
           <label
             htmlFor="register-email"
@@ -23,8 +34,21 @@ export function RegisterPage() {
             autoComplete="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={
+              fieldErrors.email ? "register-email-error" : undefined
+            }
             className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
           />
+          {fieldErrors.email ? (
+            <p
+              id="register-email-error"
+              role="alert"
+              className="mt-1 text-xs text-rose-600"
+            >
+              {fieldErrors.email}
+            </p>
+          ) : null}
         </div>
         <div>
           <label
@@ -40,8 +64,21 @@ export function RegisterPage() {
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={
+              fieldErrors.password ? "register-password-error" : undefined
+            }
             className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-orange-500 focus:outline-none"
           />
+          {fieldErrors.password ? (
+            <p
+              id="register-password-error"
+              role="alert"
+              className="mt-1 text-xs text-rose-600"
+            >
+              {fieldErrors.password}
+            </p>
+          ) : null}
         </div>
         <button
           type="submit"
