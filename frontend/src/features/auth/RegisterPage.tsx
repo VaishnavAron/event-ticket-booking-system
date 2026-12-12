@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ApiError } from "../../lib/api-client";
 import { registerUser } from "./auth.api";
 import {
   normalizeEmail,
@@ -12,29 +13,47 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSubmitError(null);
     const errors = validateAuthCredentials(email, password);
     setFieldErrors(errors);
     if (errors.email || errors.password) {
       return;
     }
 
-    await registerUser({
-      email: normalizeEmail(email),
-      password,
-    });
+    try {
+      await registerUser({
+        email: normalizeEmail(email),
+        password,
+      });
 
-    navigate("/login", {
-      replace: true,
-      state: { registeredMessage: "Account created. Please sign in." },
-    });
+      navigate("/login", {
+        replace: true,
+        state: { registeredMessage: "Account created. Please sign in." },
+      });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError("Unable to create account. Please try again.");
+      }
+    }
   }
 
   return (
     <section className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-xs">
       <h1 className="text-2xl font-bold text-neutral-900">Create account</h1>
+      {submitError ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+        >
+          {submitError}
+        </p>
+      ) : null}
       <form className="mt-5 space-y-4" onSubmit={handleSubmit} noValidate>
         <div>
           <label

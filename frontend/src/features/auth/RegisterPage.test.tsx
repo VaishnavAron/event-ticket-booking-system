@@ -130,6 +130,8 @@ describe("Registration page", () => {
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(
       "/register",
     );
-    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "Sign in" }),
+    ).toBeInTheDocument();
   });
 });
