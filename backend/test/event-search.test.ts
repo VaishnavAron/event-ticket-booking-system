@@ -125,6 +125,21 @@ test("includes both price bounds at exact decimal precision", async () => {
   expect(ids).toEqual([lower.id, upper.id].sort());
 });
 
+test("returns a structured 400 for an invalid minimum price with a valid maximum", async () => {
+  const response = await search({ minPrice: "400", maxPrice: "500.00" }).expect(400);
+
+  expect(response.body).toEqual({
+    error: {
+      code: "VALIDATION_ERROR",
+      message: "Check the submitted fields.",
+      details: [{
+        field: "minPrice",
+        message: "Enter a nonnegative decimal price with two fractional digits.",
+      }],
+    },
+  });
+});
+
 test("combines filters with AND across upcoming events ordered by start time", async () => {
   const tag = randomUUID();
   const name = `Session ${tag}`;
