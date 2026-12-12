@@ -1,4 +1,5 @@
 import express from "express";
+import helmet from "helmet";
 import { authRouter } from "./auth/auth.routes";
 import { bookingsRouter } from "./bookings/bookings.routes";
 import { eventsRouter } from "./events/events.routes";
@@ -7,6 +8,7 @@ import { allowFrontendOrigins } from "./middleware/frontend-cors";
 
 export const app = express();
 
+app.use(helmet({ strictTransportSecurity: process.env.NODE_ENV === "production" }));
 app.use("/api", allowFrontendOrigins);
 app.use(express.json());
 app.use("/api/auth", authRouter);
