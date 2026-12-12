@@ -152,20 +152,26 @@ Independent verification: 43 tests passed across 8 files (coverage run in 26.11 
 Implement detail route, quantity bounds, price preview, loading and duplicate-submit protection. Manual verify quantity limits, direct navigation and mobile dialog.
 
 ### F5 — My bookings and cancellation
-- [ ] F5.01 — Fetch and display the authenticated user's booking history, including confirmed and cancelled bookings, event information, ticket quantity, booking reference, booking date and historical total price.
-- [ ] F5.02 — Cancelled bookings and bookings for events that have already started cannot be cancelled.
-- [ ] F5.03 — Confirming an eligible cancellation submits the correct API request and updates the booking status using the server response while preserving historical booking details and total price.
-- [ ] F5.04 — Display a useful empty state with a Browse events action when the user has no bookings.
-- [ ] F5.05 — Handle cancellation conflicts, display meaningful feedback, refresh authoritative booking history and avoid false cancellation success.
-- [ ] F5.06 — Prevent duplicate cancellation requests while a cancellation request is pending.
+- [x] F5.01 — Fetch and display the authenticated user's booking history, including confirmed and cancelled bookings, event information, ticket quantity, booking reference, booking date and historical total price.
+- [x] F5.02 — Cancelled bookings and bookings for events that have already started cannot be cancelled.
+- [x] F5.03 — Confirming an eligible cancellation submits the correct API request and updates the booking status using the server response while preserving historical booking details and total price.
+- [x] F5.04 — Display a useful empty state with a Browse events action when the user has no bookings.
+- [x] F5.05 — Handle cancellation conflicts, display meaningful feedback, refresh authoritative booking history and avoid false cancellation success.
+- [x] F5.06 — Prevent duplicate cancellation requests while a cancellation request is pending.
+
+Independent verification: 49 tests passed across 9 files; coverage execution completed in 24.14 seconds; production build passed in 710ms; coverage 87.99% statements, 80.85% branches, 86.76% functions, 87.79% lines; manual browser verification passed.
+
 Implement confirmation, error handling, empty state, refresh availability and preserve historical total. On conflict keep server-authoritative status and refetch. Verify both started and cancelled buttons are disabled.
 
 ### F6 — Admin management
-- [ ] Non-admin cannot access admin page.
-- [ ] Create form sends required fields and updates list.
-- [ ] Edit form sends editable fields without inventory overwrite.
-- [ ] Delete confirmation calls API and removes event on 204.
-- [ ] Add seats submits positive integer and displays returned inventory.
+- [ ] F6.01 — A non-admin user cannot access the admin dashboard through navigation or direct URL entry and cannot initiate admin API mutations.
+- [ ] F6.02 — An authenticated admin can access the dashboard and retrieve and display the event management list.
+- [ ] F6.03 — Creating a valid event submits the correct API payload and displays the server-created event.
+- [ ] F6.04 — Invalid event form inputs are rejected without submitting a mutation, and backend field-level validation errors are displayed meaningfully.
+- [ ] F6.05 — Editing an existing event submits the correct editable fields, preserves event identity and does not overwrite available inventory.
+- [ ] F6.06 — Confirming event deletion calls the correct endpoint and removes the event from the displayed list after server success.
+- [ ] F6.07 — Event mutation conflicts, including duplicate event codes and deletion of events with existing bookings, display meaningful feedback without falsely reporting success or corrupting the displayed list.
+- [ ] F6.08 — Adding seats validates positive integer quantities, submits the correct payload and updates inventory using the authoritative server response.
 Implement reusable create/edit form, field errors, duplicate code and deletion conflict messages, admin table, loading/empty states. Manual verify invalid input and API failures. No image upload in required scope.
 
 ### F7 — Integration and acceptance
