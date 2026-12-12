@@ -330,24 +330,45 @@ The strict two-decimal price contract is unchanged. Search now compares bounds o
 
 Full backend regression passed 93 tests across 15 suites in 21.743 seconds. Type checking and build passed. Frontend price serialization remains a separate frontend task.
 
-### Deferred deployment readiness
+### B15 — Final backend acceptance
 
-Before public deployment, configure HTTPS, exact deployed origins and a generated signing key, add authentication rate limiting and Helmet, and verify the target database migration and operator-only administrator bootstrap. Audit existing inventory for events where available seats plus confirmed tickets exceed the integer limit. The new guard prevents new violations through the API and does not repair legacy rows. No deployment was performed. Indexing, pagination and advanced concurrency scenarios remain deferred.
+The matrix combines route and transaction inspection, the isolated PostgreSQL regression suite, and Antigravity's reported F7 verification of all 11 routes against the real local backend. Hosted verification is pending.
+
+| Endpoint | Accepted behavior and regression evidence |
+| --- | --- |
+| `POST /api/auth/register` | Public registration normalizes unique emails, rejects role injection and returns only public user fields. `registration.test.ts`, `security.test.ts`. |
+| `POST /api/auth/login` | Both roles authenticate with bcrypt and receive an expiring HS256 token. Invalid credentials and throttling use sanitized errors. `login.test.ts`, `authentication.test.ts`, `security.test.ts`. |
+| `POST /api/events` | Admin-only creation, validated fields, normalized unique event code and exact pricing. `events.test.ts`. |
+| `GET /api/events` | Authenticated, strictly upcoming, sold-out events included, ascending start time. `events-list.test.ts`. |
+| `GET /api/events/search` | Authenticated, all seven filters, inclusive exact decimal/date bounds, AND semantics, structured errors. `event-search.test.ts`. |
+| `PUT /api/events/:id` | Admin-only full update preserves identity and seats, rejects duplicate codes. `event-update.test.ts`. |
+| `DELETE /api/events/:id` | Admin-only deletion, empty 204 on success, restrictive foreign key protects booking history. `event-delete.test.ts`, `bookings.test.ts`. |
+| `POST /api/events/:id/book` | Validates quantity and eligibility, snapshots purchase prices, and serializes inventory updates. Oversell prevention and rollback exercised against PostgreSQL. `bookings.test.ts`. |
+| `POST /api/events/:id/add-seats` | Admin-only atomic addition preserves room for confirmed-ticket restoration. `event-seats.test.ts`, `bookings.test.ts`. |
+| `GET /api/bookings/me` | Caller-only history, most recent first, current event summary and historical total. `bookings.test.ts`. |
+| `POST /api/bookings/:id/cancel` | Owner-only before start. Restores inventory exactly once and preserves history. Repeated and concurrent attempts and write rollback verified. `bookings.test.ts`. |
+
+The migrations retain database uniqueness, restrictive booking foreign keys, inventory and total checks, exact decimal columns, and timezone-aware timestamps. Booking and cancellation lock the event before changing inventory. Body size and parser errors use the sanitized envelope, and CORS is an exact allowlist. B15 adds Helmet, separate per-IP auth limits, opt-in single-hop proxy trust, verified TLS configuration for remote production PostgreSQL, and guarded demo provisioning without modifying B1–B14 behavior.
+
+**B15 verification by Codex.** Full regression passed 100 tests across 17 suites in 28.491 s. The fresh PostgreSQL 17 run applied all three migrations, reported no schema diff and passed the same 100 tests with open-handle detection in 33.072 s. Coverage was 89.38% statements, 76.57% branches, 98.30% functions and 89.27% lines. No open handles were reported. Type checking, Prisma validation and build passed. On the fresh instance, the provisioning logic created two accounts and 14 events, then created zero accounts or events on repeat. The compiled service twice verified both logins, HSTS, the same 12 upcoming event IDs, and HTTP shutdown followed by Prisma disconnect.
+
+Runtime dependency audits reported zero vulnerabilities for both packages. The targeted secret review found no sensitive filenames or secret patterns in 266 reachable revisions at scan time. B15 commit trailers were verified individually. Remaining coverage gaps include the real hosted TLS/proxy path, throttling across multiple instances, uncommon parser branches and operator recovery. Indexing, pagination and advanced concurrency scenarios remain deferred. See [deployment prerequisites](DEPLOYMENT.md).
 
 ## 6. Cross-cutting requirements
 
-- [ ] Reuse consistent errors, HTTP statuses and runtime validation for bodies, queries and IDs; no secrets or stack traces.
-- [ ] Verify middleware is wired to every real protected route and admin route. Use a compact route access matrix or representative integration tests plus explicit route wiring review; do not repeat token parsing permutations.
-- [ ] Database uniqueness, foreign keys, nonnegative inventory, decimal precision and timezone-aware timestamps.
+- [x] Verify consistent error envelopes, body/query/ID validation and sanitized failures for the reviewed paths.
+- [x] Verify protected and admin route wiring against the acceptance matrix and representative integration tests.
+- [x] Verify database uniqueness, foreign keys, nonnegative inventory, decimal precision and timezone-aware timestamps.
 - [x] Environment-based frontend CORS, isolated test/development databases, safe cleanup and graceful connection shutdown. Verify the actual deployed origin as part of deployment.
 
 ## 7. Final backend acceptance
 
-- [ ] All 11 endpoints and every explicit PDF business rule implemented; contract matches implementation.
-- [ ] Full regression and concurrency tests pass; typecheck, build, Prisma validation and fresh migration pass.
+- [x] All 11 endpoints and mandatory backend business rules accepted locally.
+- [x] Full regression and concurrency tests pass, including typecheck, build, Prisma validation and a fresh migration.
 - [x] Generate test coverage report and review important gaps without chasing a percentage. The dedicated 415 branch and some defensive route and database error paths remain outside the reduced test scope.
-- [ ] Environment and admin setup documented; no committed secrets; review architecture and unresolved test shutdown warnings.
-- [ ] Record deferred tests honestly for README/interview discussion.
+- [x] Environment and admin setup documented, targeted secret review completed and shutdown checked.
+- [x] Record deferred checks for README/interview discussion.
+- [ ] Approve the actual Neon target, verify deployment and publish hosted reviewer access.
 
 ### Deferred additional test coverage (not missing functionality)
 

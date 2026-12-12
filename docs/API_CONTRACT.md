@@ -56,6 +56,8 @@ The stored and returned email is `sam@example.com`. Missing fields, `"sam"` or `
 
 A user resource contains `id`, `email`, and `role` (`USER` or `ADMIN`). For example, `{"user":{"id":"c4b2f9b7-3e44-4d62-88fc-afd82b41b177","email":"sam@example.com","role":"USER"}}`. Passwords and hashes are excluded from both responses. Administrators are provisioned separately.
 
+Each authentication endpoint allows 20 requests per IP over 15 minutes, with independent registration and login quotas. Exceeding a quota returns `429 RATE_LIMITED` in the standard error envelope and a `Retry-After` header in seconds. The counters are local to each backend process.
+
 ## Events
 
 ### Event resource and write fields

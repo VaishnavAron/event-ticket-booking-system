@@ -185,6 +185,8 @@ Implement reusable create/edit form, field errors, duplicate code and deletion c
 - [ ] Capture final screenshots; document setup and test commands, AI usage and any limitations. Coordinate root README with backend owner.
 - [ ] Deployment/CI only after authorization; configure API URL/CORS and SPA route fallback; no secrets in frontend.
 
+Independent F7 verification reported by Vaishnav: 59 tests passed across 10 files and type checking passed. The production build took 719 ms. Coverage was 87.52% statements, 81.39% branches, 91.54% functions and 87.34% lines. Vaishnav accepted the frontend after manual review. Antigravity verified all 11 endpoints against the real local backend. Hosted verification remains pending.
+
 ## 7. Git and AI handoff
 Follow latest root AGENTS.md; do not overwrite it. Antigravity may stage and commit only within an explicitly authorized feature. Before any commit, ensure Codex is paused and the index contains only intended files; do not unstage or alter someone else's work. Record starting HEAD and inspect staged diff. No reset, amend, rebase, stash, branch switch, force push, destructive cleanup or push without explicit approval. Use actual paths, not git add . or git add -A. Preserve all history. Use descriptive messages and actual verification results, never invented hashes or claims of manual execution.
 
