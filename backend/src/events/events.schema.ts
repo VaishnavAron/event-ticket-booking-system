@@ -50,7 +50,14 @@ export const searchEventQuery = z.strictObject({
   ({ startsFrom, startsTo }) => !startsFrom || !startsTo || startsFrom <= startsTo,
   { path: ["startsTo"], error: "End date must not be before the start date." },
 ).refine(
-  ({ minPrice, maxPrice }) => !minPrice || !maxPrice || minPrice.lte(maxPrice),
+  ({ minPrice, maxPrice }) => {
+    // Invalid bounds already have field errors and may still be raw strings.
+    if (!(minPrice instanceof Prisma.Decimal) || !(maxPrice instanceof Prisma.Decimal)) {
+      return true;
+    }
+
+    return minPrice.lte(maxPrice);
+  },
   { path: ["maxPrice"], error: "Maximum price must not be below the minimum price." },
 );
 
