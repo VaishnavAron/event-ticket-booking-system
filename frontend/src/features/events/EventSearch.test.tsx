@@ -496,4 +496,60 @@ describe("Event search and filters", () => {
     expect(screen.getByLabelText(/from date/i)).toHaveValue(expectedLocalToday);
     expect(screen.getByLabelText(/to date/i)).toHaveValue(expectedLocalToday);
   });
+
+  it("displays backend field-level validation details when search returns 400", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+      http.get("http://localhost:3000/api/events/search", () => {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Check the submitted fields.",
+              details: [
+                {
+                  field: "maxPrice",
+                  message: "Maximum price must not be below the minimum price.",
+                },
+              ],
+            },
+          },
+          { status: 400 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming events" }),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/search events/i), "Jazz");
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /maximum price must not be below the minimum price/i,
+    );
+  });
 });
