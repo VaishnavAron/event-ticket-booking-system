@@ -546,4 +546,82 @@ describe("Event detail and booking", () => {
       await screen.findByRole("button", { name: /sold out/i }),
     ).toBeDisabled();
   });
+
+  it("F4.08 disables Confirm booking when a 409 conflict refreshes availability to zero", async () => {
+    const eventId = "66666666-6666-4666-8666-666666666666";
+    let availableSeats = 5;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: eventId,
+                eventCode: "DEMO-MUM-02",
+                name: "Noon On The Terrace",
+                venue: "Wavelength Terrace, Mumbai",
+                category: "concert",
+                startsAt: "2027-08-01T12:00:00+05:30",
+                ticketPrice: "500.00",
+                availableSeats,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.post(`http://localhost:3000/api/events/${eventId}/book`, () => {
+        availableSeats = 0;
+        return HttpResponse.json(
+          {
+            error: {
+              code: "INSUFFICIENT_SEATS",
+              message: "Not enough seats are available.",
+              details: [],
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /book tickets/i }),
+    );
+    const qtyInput = screen.getByLabelText(/number of tickets/i);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "4");
+    await user.click(screen.getByRole("button", { name: /confirm booking/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /not enough seats are available/i,
+    );
+    expect(
+      await screen.findByText(/0 seats currently available/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /confirm booking/i }),
+    ).toBeDisabled();
+  });
 });
