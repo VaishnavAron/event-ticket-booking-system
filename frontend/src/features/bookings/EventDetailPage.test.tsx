@@ -60,4 +60,56 @@ describe("Event detail and booking", () => {
       screen.getByRole("button", { name: /sold out/i }),
     ).toBeDisabled();
   });
+
+  it("F4.02 prevents booking when an event has already started", async () => {
+    const startedEventId = "2f4a99d1-7b4d-4f88-a5a2-222222222222";
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: startedEventId,
+                eventCode: "PAST-01",
+                name: "Morning Keynote",
+                venue: "Main Auditorium, Pune",
+                category: "conference",
+                startsAt: "2020-01-01T10:00:00Z",
+                ticketPrice: "500.00",
+                availableSeats: 25,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${startedEventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Morning Keynote" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /event started/i }),
+    ).toBeDisabled();
+  });
 });
