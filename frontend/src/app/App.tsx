@@ -1,5 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { Navbar } from "../components/layout/Navbar";
+import { AdminDashboardPage } from "../features/admin/AdminDashboardPage";
+import { AdminRoute } from "../features/auth/AdminRoute";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { LoginPage } from "../features/auth/LoginPage";
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
@@ -21,6 +23,9 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/events/:id" element={<EventDetailPage />} />
               <Route path="/my-bookings" element={<MyBookingsPage />} />
+              <Route element={<AdminRoute />}>
+                <Route path="/admin" element={<AdminDashboardPage />} />
+              </Route>
             </Route>
             <Route
               path="*"

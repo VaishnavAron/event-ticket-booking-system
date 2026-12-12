@@ -72,6 +72,14 @@ export function Navbar() {
           </Link>
 
           <nav aria-label="Primary" className="flex flex-wrap items-center gap-4">
+            {isAuthenticated && user?.role === "ADMIN" && (
+              <Link
+                to="/admin"
+                className="text-sm font-medium text-neutral-700 hover:text-orange-600"
+              >
+                Admin
+              </Link>
+            )}
             <Link
               to="/my-bookings"
               className="text-sm font-medium text-neutral-700 hover:text-orange-600"
