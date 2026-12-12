@@ -112,4 +112,98 @@ describe("Event detail and booking", () => {
       screen.getByRole("button", { name: /event started/i }),
     ).toBeDisabled();
   });
+
+  it("F4.03 submits a valid ticket quantity, displays server confirmation, and refreshes availability", async () => {
+    const eventId = "11111111-1111-4111-8111-111111111111";
+    let capturedBody: unknown = null;
+    let capturedAuth: string | null = null;
+    let availableSeats = 10;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: eventId,
+                eventCode: "DEMO-MUM-01",
+                name: "Harbour After Dark",
+                venue: "Lantern Dock Hall, Mumbai",
+                category: "concert",
+                startsAt: "2027-06-05T19:30:00+05:30",
+                ticketPrice: "850.00",
+                availableSeats,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.post(
+        `http://localhost:3000/api/events/${eventId}/book`,
+        async ({ request }) => {
+          capturedBody = await request.json();
+          capturedAuth = request.headers.get("authorization");
+          availableSeats = 8;
+          return HttpResponse.json(
+            {
+              booking: {
+                id: "bkg_1",
+                userId: "usr_1",
+                event: {
+                  id: eventId,
+                  name: "Harbour After Dark",
+                  startsAt: "2027-06-05T14:00:00.000Z",
+                },
+                tickets: 2,
+                totalPrice: "1700.00",
+                bookedAt: "2027-01-01T10:00:00.000Z",
+                status: "CONFIRMED",
+              },
+            },
+            { status: 201 },
+          );
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /book tickets/i }),
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const qtyInput = screen.getByLabelText(/number of tickets/i);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, "2");
+    expect(screen.getByRole("dialog")).toHaveTextContent(/1,700\.00/);
+
+    await user.click(screen.getByRole("button", { name: /confirm booking/i }));
+
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+    expect(screen.getByText(/bkg_1/)).toBeInTheDocument();
+    expect(screen.getByText(/CONFIRMED/)).toBeInTheDocument();
+    expect(await screen.findByText(/8 seats available/i)).toBeInTheDocument();
+    expect(capturedBody).toEqual({ tickets: 2 });
+    expect(capturedAuth).toBe("Bearer jwt-token-1");
+  });
 });
