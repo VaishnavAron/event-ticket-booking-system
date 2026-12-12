@@ -230,4 +230,99 @@ describe("Admin Dashboard and Event Management", () => {
       ),
     ).toBe(false);
   });
+
+  it("F6.04 rejects invalid inputs without submitting and displays backend field-level validation errors", async () => {
+    let postCount = 0;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({ events: [] }),
+      ),
+      http.post("http://localhost:3000/api/events", () => {
+        postCount += 1;
+        return HttpResponse.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Check the submitted fields.",
+              details: [
+                {
+                  field: "ticketPrice",
+                  message:
+                    "Enter a nonnegative decimal price with two fractional digits.",
+                },
+              ],
+            },
+          },
+          { status: 400 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /create event/i }),
+    );
+
+    await user.type(screen.getByLabelText(/starts at/i), "2020-01-01T10:00");
+    await user.type(screen.getByLabelText(/ticket price/i), "12.345");
+    await user.type(screen.getByLabelText(/available seats/i), "-5");
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    expect(await screen.findByText(/event code is required/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/start date and time must be in the future/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/nonnegative decimal price with up to two fractional digits/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/available seats must be a whole number of 0 or more/i),
+    ).toBeInTheDocument();
+    expect(postCount).toBe(0);
+
+    await user.type(screen.getByLabelText(/event code/i), "TEST-2027");
+    await user.type(screen.getByLabelText(/event name/i), "Test Event");
+    await user.type(screen.getByLabelText(/venue/i), "City Hall, Pune");
+    await user.type(screen.getByLabelText(/category/i), "concert");
+    await user.clear(screen.getByLabelText(/starts at/i));
+    await user.type(screen.getByLabelText(/starts at/i), "2027-06-15T19:30");
+    await user.clear(screen.getByLabelText(/ticket price/i));
+    await user.type(screen.getByLabelText(/ticket price/i), "500.00");
+    await user.clear(screen.getByLabelText(/available seats/i));
+    await user.type(screen.getByLabelText(/available seats/i), "10");
+
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      /Enter a nonnegative decimal price with two fractional digits\./i,
+    );
+    expect(
+      screen.getByText(
+        "Enter a nonnegative decimal price with two fractional digits.",
+      ),
+    ).toBeInTheDocument();
+    expect(postCount).toBe(1);
+  });
 });
