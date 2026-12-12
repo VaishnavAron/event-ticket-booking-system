@@ -5,6 +5,7 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
 import { RegisterPage } from "../features/auth/RegisterPage";
 import { EventDetailPage } from "../features/bookings/EventDetailPage";
+import { MyBookingsPage } from "../features/bookings/MyBookingsPage";
 import { HomePage } from "../features/events/HomePage";
 
 export function App() {
@@ -19,12 +20,7 @@ export function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/events/:id" element={<EventDetailPage />} />
-              <Route
-                path="/my-bookings"
-                element={
-                  <p className="text-sm text-neutral-600">My Bookings</p>
-                }
-              />
+              <Route path="/my-bookings" element={<MyBookingsPage />} />
             </Route>
             <Route
               path="*"

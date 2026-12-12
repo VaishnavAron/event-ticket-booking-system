@@ -1,5 +1,9 @@
 import { apiRequest } from "../../lib/api-client";
-import type { BookTicketsResponse } from "./bookings.types";
+import type {
+  BookTicketsResponse,
+  CancelBookingResponse,
+  MyBookingsResponse,
+} from "./bookings.types";
 
 export function bookEventTickets(
   eventId: string,
@@ -13,4 +17,30 @@ export function bookEventTickets(
     accessToken,
     onUnauthorized,
   });
+}
+
+export function fetchMyBookings(
+  accessToken: string,
+  onUnauthorized?: (tokenUsed: string) => void,
+): Promise<MyBookingsResponse> {
+  return apiRequest<MyBookingsResponse>("/api/bookings/me", {
+    method: "GET",
+    accessToken,
+    onUnauthorized,
+  });
+}
+
+export function cancelBooking(
+  bookingId: string,
+  accessToken: string,
+  onUnauthorized?: (tokenUsed: string) => void,
+): Promise<CancelBookingResponse> {
+  return apiRequest<CancelBookingResponse>(
+    `/api/bookings/${bookingId}/cancel`,
+    {
+      method: "POST",
+      accessToken,
+      onUnauthorized,
+    },
+  );
 }

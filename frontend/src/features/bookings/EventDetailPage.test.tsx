@@ -485,6 +485,9 @@ describe("Event detail and booking", () => {
           { status: 200 },
         );
       }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json({ bookings: [] }, { status: 200 });
+      }),
       http.post(`http://localhost:3000/api/events/${eventId}/book`, () => {
         availableSeats = 0;
         return HttpResponse.json(
@@ -537,7 +540,7 @@ describe("Event detail and booking", () => {
 
     await user.click(screen.getByRole("link", { name: /view my bookings/i }));
     expect(
-      screen.getByText("My Bookings", { selector: "p" }),
+      await screen.findByRole("heading", { name: "My Bookings" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Browser Back" }));
@@ -579,6 +582,9 @@ describe("Event detail and booking", () => {
           },
           { status: 200 },
         );
+      }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json({ bookings: [] }, { status: 200 });
       }),
       http.post(`http://localhost:3000/api/events/${eventId}/book`, () => {
         availableSeats = 0;

@@ -224,8 +224,8 @@ export function EventDetailPage() {
               </p>
               <p>
                 {confirmedBooking.tickets}{" "}
-                {confirmedBooking.tickets === 1 ? "ticket" : "tickets"} • Total
-                paid:{" "}
+                {confirmedBooking.tickets === 1 ? "ticket" : "tickets"} •
+                Booking total:{" "}
                 <span className="font-semibold">
                   {formatInrPrice(confirmedBooking.totalPrice)}
                 </span>

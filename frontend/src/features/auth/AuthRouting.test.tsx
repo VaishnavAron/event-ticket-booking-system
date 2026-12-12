@@ -22,6 +22,9 @@ describe("Authentication routing", () => {
       http.get("http://localhost:3000/api/events", () => {
         return HttpResponse.json({ events: [] }, { status: 200 });
       }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json({ bookings: [] }, { status: 200 });
+      }),
     );
   });
 
@@ -82,7 +85,7 @@ describe("Authentication routing", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByText("My Bookings", { selector: "p" }),
+      await screen.findByRole("heading", { name: "My Bookings" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(
@@ -126,7 +129,9 @@ describe("Authentication routing", () => {
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(
       "/my-bookings",
     );
-    expect(screen.getByText("My Bookings", { selector: "p" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "My Bookings" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("sam@example.com")).toBeInTheDocument();
   });
 

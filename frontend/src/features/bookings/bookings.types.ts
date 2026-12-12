@@ -17,3 +17,11 @@ export interface BookingResource {
 export interface BookTicketsResponse {
   booking: BookingResource;
 }
+
+export interface MyBookingsResponse {
+  bookings: BookingResource[];
+}
+
+export interface CancelBookingResponse {
+  booking: BookingResource;
+}
