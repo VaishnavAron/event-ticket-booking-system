@@ -89,4 +89,77 @@ describe("Event search and filters", () => {
     expect(capturedSearchQuery).toBe("Jazz & Blues");
     expect(capturedAuthHeader).toBe("Bearer jwt-token-1");
   });
+
+  it("F3.02 sends combined category, location, date, and price filters and renders matching results", async () => {
+    let lastParams: URLSearchParams | null = null;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+      http.get("http://localhost:3000/api/events/search", ({ request }) => {
+        lastParams = new URL(request.url).searchParams;
+        return HttpResponse.json(
+          {
+            events: [
+              {
+                id: "evt_2",
+                eventCode: "DEMO-MUM-02",
+                name: "Noon On The Terrace",
+                venue: "Wavelength Terrace, Mumbai",
+                category: "concert",
+                startsAt: "2027-08-01T12:00:00+05:30",
+                ticketPrice: "500.00",
+                availableSeats: 32,
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming events" }),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Location"), "Mumbai");
+    await user.click(screen.getByRole("button", { name: /^concert$/i }));
+    await user.type(screen.getByLabelText(/from date/i), "2027-08-01");
+    await user.type(screen.getByLabelText(/to date/i), "2027-08-31");
+    await user.type(screen.getByLabelText(/min price/i), "400");
+    await user.type(screen.getByLabelText(/max price/i), "500.00");
+    await user.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Noon On The Terrace" }),
+    ).toBeInTheDocument();
+    expect(lastParams).not.toBeNull();
+    expect(lastParams!.get("venue")).toBe("Mumbai");
+    expect(lastParams!.get("category")).toBe("concert");
+    expect(lastParams!.get("startsFrom")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(lastParams!.get("startsTo")).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(lastParams!.get("minPrice")).toBe("400");
+    expect(lastParams!.get("maxPrice")).toBe("500.00");
+  });
 });
