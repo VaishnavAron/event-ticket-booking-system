@@ -356,3 +356,28 @@ test("rejects an already cancelled booking without restoring its seats again", a
   const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
   expect(storedEvent.availableSeats).toBe(5);
 });
+
+test("restores seats only once when the owner cancels concurrently", async () => {
+  const owner = await addUser();
+  const event = await addEvent(2);
+  const booking = await addBooking(owner.id, event, new Date(), "CONFIRMED", 3);
+
+  const responses = await Promise.all([
+    cancelRequest(booking.id, owner.token),
+    cancelRequest(booking.id, owner.token),
+  ]);
+  const [success, conflict] = responses.sort((left, right) => left.status - right.status);
+
+  expect([success.status, conflict.status]).toEqual([200, 409]);
+  expect(success.body.booking).toMatchObject({
+    id: booking.id,
+    status: "CANCELLED",
+    totalPrice: booking.totalPrice.toFixed(2),
+  });
+  expect(conflict.body.error).toMatchObject({ code: "BOOKING_ALREADY_CANCELLED", details: [] });
+  expect(await prisma.booking.findUnique({ where: { id: booking.id } }))
+    .toEqual({ ...booking, status: "CANCELLED" });
+  expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(1);
+  const storedEvent = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+  expect(storedEvent.availableSeats).toBe(5);
+});
