@@ -6,12 +6,14 @@ import { useAuth } from "../auth/AuthContext";
 import { fetchUpcomingEvents } from "../events/events.api";
 import type { EventItem } from "../events/events.types";
 import {
+  addAdminEventSeats,
   createAdminEvent,
   deleteAdminEvent,
   updateAdminEvent,
 } from "./admin.api";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 import type { EventFormFieldErrors } from "./admin.validation";
+import { AddSeatsDialog } from "./AddSeatsDialog";
 import { DeleteEventDialog } from "./DeleteEventDialog";
 import { EventFormDialog } from "./EventFormDialog";
 
@@ -60,6 +62,12 @@ export function AdminDashboardPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [addingSeatsEvent, setAddingSeatsEvent] = useState<EventItem | null>(
+    null,
+  );
+  const [isAddingSeats, setIsAddingSeats] = useState(false);
+  const [addSeatsError, setAddSeatsError] = useState<string | null>(null);
+
   const loadEvents = useCallback(async () => {
     if (!accessToken) {
       return;
@@ -99,6 +107,48 @@ export function AdminDashboardPage() {
     setFormFieldErrors({});
     setStatusMessage(null);
     setFormState({ mode: "edit", event: eventItem });
+  }
+
+  function openAddSeatsDialog(eventItem: EventItem) {
+    setAddSeatsError(null);
+    setStatusMessage(null);
+    setAddingSeatsEvent(eventItem);
+  }
+
+  async function handleConfirmAddSeats(seats: number) {
+    if (!accessToken || !addingSeatsEvent || isAddingSeats) {
+      return;
+    }
+    setIsAddingSeats(true);
+    setAddSeatsError(null);
+    try {
+      const response = await addAdminEventSeats(
+        addingSeatsEvent.id,
+        { seats },
+        accessToken,
+        clearSession,
+      );
+      setEvents((prev) =>
+        prev.map((item) =>
+          item.id === response.event.id ? response.event : item,
+        ),
+      );
+      setAddingSeatsEvent(null);
+      setStatusMessage(
+        `Added ${seats} seats to "${response.event.name}" (available: ${response.event.availableSeats}).`,
+      );
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          return;
+        }
+        setAddSeatsError(formatApiErrorMessage(error));
+      } else {
+        setAddSeatsError("Unable to add seats. Please try again.");
+      }
+    } finally {
+      setIsAddingSeats(false);
+    }
   }
 
   function openDeleteDialog(eventItem: EventItem) {
@@ -334,6 +384,7 @@ export function AdminDashboardPage() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => openAddSeatsDialog(eventItem)}
                         className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
                       >
                         Add seats
@@ -384,6 +435,20 @@ export function AdminDashboardPage() {
             }
           }}
           onConfirm={() => void handleConfirmDelete()}
+        />
+      )}
+
+      {addingSeatsEvent && (
+        <AddSeatsDialog
+          eventItem={addingSeatsEvent}
+          isSubmitting={isAddingSeats}
+          serverError={addSeatsError}
+          onCancel={() => {
+            if (!isAddingSeats) {
+              setAddingSeatsEvent(null);
+            }
+          }}
+          onConfirm={(seats) => void handleConfirmAddSeats(seats)}
         />
       )}
     </section>

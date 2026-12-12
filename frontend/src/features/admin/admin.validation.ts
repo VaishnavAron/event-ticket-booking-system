@@ -218,7 +218,7 @@ export function validateAddSeatsInput(raw: string): {
   if (!Number.isSafeInteger(seats) || seats <= 0 || seats > POSTGRES_INT_MAX) {
     return {
       valid: false,
-      error: `Seats must be a whole number between 1 and ${POSTGRES_INT_MAX}.`,
+      error: `Seats must be a positive whole number between 1 and ${POSTGRES_INT_MAX}.`,
     };
   }
   return { valid: true, seats };
