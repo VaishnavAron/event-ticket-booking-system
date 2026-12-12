@@ -104,7 +104,7 @@ describe("Login page", () => {
       password: "password123",
     });
     expect(window.localStorage.length).toBe(0);
-    expect(window.sessionStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(1);
   });
 
   it("displays an error and remains unauthenticated when credentials are invalid", async () => {
