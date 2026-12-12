@@ -325,4 +325,100 @@ describe("Admin Dashboard and Event Management", () => {
     ).toBeInTheDocument();
     expect(postCount).toBe(1);
   });
+
+  it("F6.05 edits an existing event, omits availableSeats, and preserves inventory", async () => {
+    let putBody: Record<string, unknown> | null = null;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+          ],
+        }),
+      ),
+      http.put(
+        "http://localhost:3000/api/events/evt-1",
+        async ({ request }) => {
+          putBody = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({
+            event: {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening Deluxe",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "850.00",
+              availableSeats: 45,
+            },
+          });
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+
+    await user.click(await screen.findByRole("button", { name: /^edit$/i }));
+
+    expect(
+      screen.getByRole("heading", { name: /edit event/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/available seats/i),
+    ).not.toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText(/event name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, "Jazz Evening Deluxe");
+
+    const priceInput = screen.getByLabelText(/ticket price/i);
+    await user.clear(priceInput);
+    await user.type(priceInput, "850");
+
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    expect(
+      await screen.findByText("Jazz Evening Deluxe"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("45")).toBeInTheDocument();
+    expect(putBody).toMatchObject({
+      eventCode: "JAZZ-2027",
+      name: "Jazz Evening Deluxe",
+      venue: "City Hall, Pune",
+      category: "concert",
+      ticketPrice: "850.00",
+    });
+    expect("availableSeats" in (putBody ?? {})).toBe(false);
+    expect("id" in (putBody ?? {})).toBe(false);
+  });
 });
