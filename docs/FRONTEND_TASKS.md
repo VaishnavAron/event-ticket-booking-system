@@ -1,6 +1,6 @@
 # Frontend development roadmap
 
-Status: F0 complete; F1 first scenario reported GREEN. Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
+Status: F0 and F1 complete and independently verified (real backend integration pending). Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
 
 **Feature-level human control:** After explicit authorization of a frontend feature, Antigravity may execute individual TDD cycles and create properly attributed commits within that feature. The user approves requirements and architecture, independently verifies the feature and approves the next feature. No simultaneous Git writers; no destructive Git operations or shared-file edits. F0 and the first supervised F1 cycle retain their actual manual history.
 
@@ -89,24 +89,24 @@ AuthProvider stays above route changes; user and token live together in memory, 
 
 Shared native-fetch client handles base URL, JSON/204, structured errors and Bearer tokens for protected requests. Protected 401 clears the relevant session and redirects to login without loops; login INVALID_CREDENTIALS and 403 do not trigger session clearing. Avoid stale requests clearing a newer session. Keep feature API modules separate from UI. No real event or booking feature implementation in F1.
 
-- [ ] F1.01 Guest opens My Bookings: redirect to /login and show Sign in. Reported GREEN (2 tests passed, typecheck passed); verify manual commit/history before marking complete.
-- [ ] F1.02 Guest opens homepage: remain on public homepage without protected requests.
-- [ ] F1.03 Guest navigates to login: accessible email/password form.
-- [ ] F1.04 Guest navigates to registration: accessible registration form.
-- [ ] F1.05 Invalid registration input: validation feedback, no submission.
-- [ ] F1.06 Valid registration: correct email/password request, redirect to login with success feedback.
-- [ ] F1.07 Duplicate registration: meaningful error, no session.
-- [ ] F1.08 Invalid login input: validation feedback, no submission.
-- [ ] F1.09 Valid login: correct request, in-memory session, homepage destination.
-- [ ] F1.10 Login after protected redirect: return to requested safe internal page.
-- [ ] F1.11 Incorrect credentials: error, remain unauthenticated.
-- [ ] F1.12 SPA navigation preserves session and permits protected access.
-- [ ] F1.13 Protected API request sends correct Bearer token.
-- [ ] F1.14 Logout clears session, returns home and prevents protected access.
-- [ ] F1.15 Protected API 401 clears session and redirects to login without loop.
-- [ ] F1.16 Application remount does not restore previous session.
-- [ ] F1.17 Network failure displays recoverable error.
-- [ ] F1.18 Pending submission prevents duplicate requests.
+- [x] F1.01 Guest opens My Bookings: redirect to /login and show Sign in. Verified in commits `1a2bb40` / `06f3451`.
+- [x] F1.02 Guest opens homepage: remain on public homepage without protected requests.
+- [x] F1.03 Guest navigates to login: accessible email/password form.
+- [x] F1.04 Guest navigates to registration: accessible registration form.
+- [x] F1.05 Invalid registration input: validation feedback, no submission.
+- [x] F1.06 Valid registration: correct email/password request, redirect to login with success feedback.
+- [x] F1.07 Duplicate registration: meaningful error, no session.
+- [x] F1.08 Invalid login input: validation feedback, no submission.
+- [x] F1.09 Valid login: correct request, in-memory session, homepage destination.
+- [x] F1.10 Login after protected redirect: return to requested safe internal page.
+- [x] F1.11 Incorrect credentials: error, remain unauthenticated.
+- [x] F1.12 SPA navigation preserves session and permits protected access.
+- [x] F1.13 Protected API request sends correct Bearer token.
+- [x] F1.14 Logout clears session, returns home and prevents protected access.
+- [x] F1.15 Protected API 401 clears session and redirects to login without loop.
+- [x] F1.16 Application remount does not restore previous session.
+- [x] F1.17 Network failure displays recoverable error.
+- [x] F1.18 Pending submission prevents duplicate requests.
 
 Use one new test case at a time; split scenarios when needed, never force a failure. Test API client behaviour with MSW and focused harnesses where real feature pages are not yet implemented. Validate against current contract (email trim/lowercase, password minimum eight characters and maximum 72 UTF-8 bytes; never trim password). Verify 403 preserves session, unsafe return destinations fall back to home, back navigation, both forms' loading/error states and role-aware navigation. Admin route authorization belongs to F6. Record any deferred secondary coverage explicitly.
 
