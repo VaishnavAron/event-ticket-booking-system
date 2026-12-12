@@ -1,5 +1,23 @@
 import type { NextFunction, Request, Response } from "express";
 
+function jsonInputError(error: unknown) {
+  if (typeof error !== "object" || error === null || !("type" in error)) {
+    return undefined;
+  }
+
+  switch (error.type) {
+    case "entity.parse.failed":
+      return { status: 400, message: "Request body must be valid JSON." };
+    case "entity.too.large":
+      return { status: 413, message: "Request body is too large." };
+    case "charset.unsupported":
+    case "encoding.unsupported":
+      return { status: 415, message: "Request body encoding is not supported." };
+    default:
+      return undefined;
+  }
+}
+
 export function handleError(
   error: unknown,
   _request: Request,
@@ -11,11 +29,12 @@ export function handleError(
     return;
   }
 
-  if (error instanceof SyntaxError && "type" in error && error.type === "entity.parse.failed") {
-    response.status(400).json({
+  const invalidBody = jsonInputError(error);
+  if (invalidBody) {
+    response.status(invalidBody.status).json({
       error: {
         code: "VALIDATION_ERROR",
-        message: "Request body must be valid JSON.",
+        message: invalidBody.message,
         details: [],
       },
     });
