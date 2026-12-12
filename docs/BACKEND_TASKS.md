@@ -279,17 +279,25 @@ Return empty array for users without bookings; never trust client-supplied user 
 
 Verification: two single-test RED/GREEN cycles and one already-passing ownership regression. The final regression passed 77 tests across 14 suites, and type checking passed.
 
+User verification after Feature 11: Vaishnav independently ran full backend regression. All 77 tests across 14 suites passed in 17.012 seconds.
+
 ### Feature 12 — Cancel booking (5 tests)
 
 POST /api/bookings/:id/cancel — authenticated owner only.
 
-- [ ] Owner cancels before start: CANCELLED, exact seat restoration, preserved history/total.
-- [ ] Non-owner rejected without mutation (including ADMIN by same ownership rule).
-- [ ] Past event rejected without mutation.
-- [ ] Already cancelled booking rejected without mutation.
-- [ ] Concurrent cancellation cannot restore seats twice.
+- [x] Owner cancels before start: CANCELLED, exact seat restoration, preserved history/total.
+- [x] Non-owner rejected without mutation (including ADMIN by same ownership rule).
+- [x] Past event rejected without mutation.
+- [x] Already cancelled booking rejected without mutation.
+- [x] Concurrent cancellation cannot restore seats twice.
 
-Missing booking returns 404. Status update and inventory restoration must be atomic. Explain duplicate-restoration prevention before implementation.
+Missing booking returns 404. The transaction locks the event before the booking, checks the start time using the database clock, and restores inventory only after a guarded CONFIRMED-to-CANCELLED transition. A write failure rolls back the transition and seat restoration together.
+
+User verification of the repeated-cancellation RED (`e795972f`): expected 409, received 500. Vaishnav independently ran the full backend suite in 17.629 seconds with 80 passed and 1 failed across 14 suites.
+
+Feature verification: all five scenarios passed. The concurrent case passed as written against PostgreSQL, returning 200 and 409 while retaining the booking history and restoring three seats only once. Codex ran 82 passing tests across 14 suites, type checking, and Prisma schema validation at the boundary.
+
+Deferred to final backend review: PostgreSQL integer inventory can reach its limit while confirmed bookings remain. If restoring seats would exceed that limit, the cancellation transaction rolls back. The capacity policy remains open.
 
 Planned remaining scenarios: 33 (including the conditional deletion-history test). Actual RED/GREEN count depends on which tests already pass; add a test if a discovered defect or required behaviour warrants it. Do not manufacture failures or omit required behaviour to meet this estimate.
 
