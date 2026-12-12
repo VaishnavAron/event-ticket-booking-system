@@ -20,3 +20,24 @@ test("throttles login and registration independently by client IP", async () => 
     });
   }
 });
+
+test("only enables proxy trust for an explicit single verified hop", () => {
+  const previous = process.env.TRUST_PROXY_HOPS;
+  try {
+    process.env.TRUST_PROXY_HOPS = "true";
+    jest.isolateModules(() => {
+      expect(require("../src/app").app.get("trust proxy")).toBe(false);
+    });
+
+    process.env.TRUST_PROXY_HOPS = "1";
+    jest.isolateModules(() => {
+      expect(require("../src/app").app.get("trust proxy")).toBe(1);
+    });
+  } finally {
+    if (previous === undefined) {
+      delete process.env.TRUST_PROXY_HOPS;
+    } else {
+      process.env.TRUST_PROXY_HOPS = previous;
+    }
+  }
+});
