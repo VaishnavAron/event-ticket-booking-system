@@ -578,4 +578,95 @@ describe("Admin Dashboard and Event Management", () => {
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(screen.getByText("Jazz Evening")).toBeInTheDocument();
   });
+
+  it("F6.08 validates positive integer seat additions, submits POST /add-seats, and updates inventory", async () => {
+    let addSeatsBody: Record<string, unknown> | null = null;
+    let addSeatsCalls = 0;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+          ],
+        }),
+      ),
+      http.post(
+        "http://localhost:3000/api/events/evt-1/add-seats",
+        async ({ request }) => {
+          addSeatsCalls += 1;
+          addSeatsBody = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({
+            event: {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 95,
+            },
+          });
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /^add seats$/i }),
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    const seatsInput = screen.getByLabelText(/seats to add/i);
+    await user.type(seatsInput, "0");
+    await user.click(
+      screen.getByRole("button", { name: /confirm seats/i }),
+    );
+    expect(
+      await screen.findByText(/positive whole number/i),
+    ).toBeInTheDocument();
+    expect(addSeatsCalls).toBe(0);
+
+    await user.clear(seatsInput);
+    await user.type(seatsInput, "50");
+    await user.click(
+      screen.getByRole("button", { name: /confirm seats/i }),
+    );
+
+    expect(await screen.findByText("95")).toBeInTheDocument();
+    expect(addSeatsCalls).toBe(1);
+    expect(addSeatsBody).toEqual({ seats: 50 });
+  });
 });
