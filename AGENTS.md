@@ -29,9 +29,9 @@ Use the Incubyte assessment PDF as the source of truth. Read it in full before i
 
 ## Feature-level execution mode
 
-The initial supervised TDD learning cycles are complete.
+The initial supervised backend and frontend TDD learning cycles are complete. Feature-level execution requires explicit authorization for each feature.
 
-When the user explicitly authorizes a feature from docs/BACKEND_TASKS.md, the agent may execute its individual Red-Green-Refactor cycles, run tests and create properly attributed commits without requesting approval after every cycle.
+When the user explicitly authorizes a feature from docs/BACKEND_TASKS.md (Codex) or docs/FRONTEND_TASKS.md (Antigravity), the agent may execute its individual Red-Green-Refactor cycles, run tests and create properly attributed commits without requesting approval after every cycle.
 
 The authorization applies only to that feature.
 
@@ -56,8 +56,17 @@ Do not change the API contract, add major dependencies or introduce unnecessary 
 
 Give each commit a descriptive subject and a meaningful explanation. Use `git commit --cleanup=verbatim`, preserve exactly two empty lines before the AI co-author trailer, and verify the complete message from Git immediately after committing.
 
-At the feature boundary, update `docs/BACKEND_TASKS.md` with verified items and commit it separately from application TDD commits. Run type checking. Run the build and coverage at the end of event management and final backend acceptance, or earlier when warranted.
+For backend features, at the feature boundary, update `docs/BACKEND_TASKS.md` with verified items and commit it separately from application TDD commits. Run type checking. Run the build and coverage at the end of event management and final backend acceptance, or earlier when warranted.
 
 Review the feature for meaningful refactoring and stop at the boundary. Keep the report short: completed cases, RED and GREEN hashes and actual counts, important decisions, deferred tests, and blockers. Report the checks actually run. Include full commit messages only when requested.
 
 Never claim that the user manually reviewed or executed work performed by the agent.
+
+## Frontend feature-level execution
+
+- Follow the approved frontend roadmap. Antigravity may stage and commit individual RED, GREEN, already-passing regression tests and small behaviour-preserving refactors only within an explicitly authorized frontend feature. Manual review remains mandatory at feature boundaries.
+- Before Git writes, confirm Codex is paused, record the starting HEAD, inspect status and index, and stop if unrelated staged changes or unexpected work exist. Stage explicit owned paths only; inspect staged diff and verify commit message and hash immediately. Never reset, amend, rebase, stash, switch branches, force push, clean or alter another agent's work without explicit approval.
+- Use `Co-authored-by: Google Antigravity <AI@users.noreply.github.com>` for Antigravity and `Co-authored-by: ChatGPT <AI@users.noreply.github.com>` for ChatGPT contributions, as applicable. Preserve exactly two empty lines before trailers.
+- Frontend tests use Vitest, React Testing Library and MSW, not live mutation requests. Run full frontend regression for shared auth, routing or API changes and at feature boundaries; also run typecheck, build and coverage at each frontend feature boundary.
+- Stop for ambiguous requirements, unexpected failures, dependency additions, architectural changes, security concerns, or interrupted execution. Preserve the actual state and report the last completed commit and pending changes. Do not manufacture RED or weaken tests.
+- At frontend feature boundaries report checklist evidence and proposed roadmap updates; the user reviews and commits shared documentation separately. Never edit backend or shared files during frontend implementation. Stop before the next feature.

@@ -1,8 +1,8 @@
 # Frontend development roadmap
 
-Status: planning only. No implementation or commits authorized by this document alone.
+Status: F0 complete; F1 first scenario reported GREEN. Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
 
-**Mandatory human control:** Antigravity never stages, commits, amends, resets, stashes or changes branches. The user alone runs Git staging and commits. This frontend-specific restriction overrides any broader automation permission in root AGENTS.md. Stop at each review gate below; silence is not approval.
+**Feature-level human control:** After explicit authorization of a frontend feature, Antigravity may execute individual TDD cycles and create properly attributed commits within that feature. The user approves requirements and architecture, independently verifies the feature and approves the next feature. No simultaneous Git writers; no destructive Git operations or shared-file edits. F0 and the first supervised F1 cycle retain their actual manual history.
 
 ## 1. Sources and scope
 Read the assessment PDF, current root AGENTS.md, docs/API_CONTRACT.md and docs/BACKEND_TASKS.md. The assessment takes precedence. Verify the current local contract against backend implementation before integration; the planning copy may be older than the code. Ask before changing contracts or backend files. Work only on the authorized feature and stage only frontend-related paths. Do not initialize a nested Git repository.
@@ -60,41 +60,60 @@ Use current docs/API_CONTRACT.md as canonical; below is the planning snapshot. P
 
 Event: id,eventCode,name,venue,category,startsAt,ticketPrice,availableSeats. IDs strings; prices decimal strings; timestamps RFC3339 with timezone. Booking: id,userId,event summary (id,name,startsAt),tickets,totalPrice,bookedAt,status CONFIRMED/CANCELLED. Verify final booking response against backend before integration. Search combines filters with AND; name/venue substring, category exact case-insensitive, inclusive date/price bounds. Encode URLSearchParams; omit blank filters. Display INR; calculate preview using integer paise, server total authoritative. Date input local -> ISO. Booking detail route /events/:id uses selected event and fetches upcoming list on direct navigation; no invented GET by ID. Show unavailable if not found. Admin list also limited to upcoming events by existing contract. Refresh inventory after booking/add seats/cancellation; prevent duplicate submits and show server conflict errors.
 
-## 5. Strict TDD workflow — user-controlled review gates
+## 5. Strict TDD workflow — feature-level review gates
 
-F0 is infrastructure: configure tools, minimal shell and passing smoke test. Do not fabricate RED. Stop for user inspection before any functional work. No Git writes by Antigravity, even during F0.
+F0 was infrastructure, not a forced RED cycle. The first F1 scenario was supervised. Before continuing, inspect actual Git history and status; do not repeat or recreate completed commits. If the first GREEN is uncommitted, stop for user verification and commit before autonomous execution.
 
-For every functional scenario:
-1. User authorizes exactly one scenario. Explain intended behaviour, affected files and expected failure before editing. Ask if a contract, dependency, design or security decision is unclear; do not silently choose or expand scope.
-2. RED: write exactly one new test. A minimal renderable shell is allowed if needed; do not implement target behaviour. Run only the focused test to verify an intended assertion failure, not a setup/import error. Show test code, changed paths, exact command and actual expected/received output. STOP. User reviews, independently runs the test and manually commits RED. Wait for explicit GREEN authorization.
-3. GREEN: implement the smallest clean change. Do not weaken the test. Run affected suites, show implementation diff summary and actual results. STOP. User independently verifies and manually commits GREEN. Wait for authorization before refactoring or the next test.
-4. REFACTOR: explain whether a meaningful improvement exists. If none, say so. If approved, change structure without changing behaviour, rerun affected suites and stop for manual review and commit.
-5. If a new test passes as written, report it as regression coverage and stop for the user's commit; never manufacture a failure.
-6. At feature boundary run full frontend suite and typecheck; run full suite also for shared auth/API changes. Build at F0 and feature milestones; coverage at final acceptance. Report actual results and checklist evidence. User approves any roadmap update and commits it. Stop before next feature.
+For each explicitly authorized feature:
+1. Record starting HEAD and inspect status/index. Confirm exclusive Git write access and approved scenarios. Ask before changing requirements, architecture, dependencies or contracts.
+2. RED: introduce exactly one new test case, including parameterized cases. Multiple assertions may describe one coherent outcome. Run the focused test; verify exactly one intended behavioural failure, not setup/import/compilation failure. Commit test-only changes with expected/actual result and counts before implementation.
+3. GREEN: implement the smallest clean solution without weakening existing assertions. Run affected suites; run the full suite for shared auth, routing, API or cross-feature changes. Commit implementation only after passing checks.
+4. REFACTOR: consider concrete readability, duplication and responsibility improvements after GREEN. Small behaviour-preserving changes are authorized; significant changes require approval. Rerun affected suites and commit separately.
+5. If a test already passes, retain it as regression coverage with truthful test commit; never manufacture RED.
+6. At feature boundary run full suite, typecheck, build and coverage. Report scenario evidence, actual counts, RED/GREEN/refactor hashes, changed paths, decisions, deferred coverage and blockers. Propose roadmap updates; user independently verifies and commits shared documentation. Stop before next feature.
 
-Only the user may explicitly change this review cadence later. No assumptions about manual verification, approval, Git history or completion. If Codex is editing backend, do not touch backend, root configuration or shared docs. Never run real mutation requests in automated frontend tests. MSW must reject unexpected HTTP requests; use isolated fixtures, accessible queries, user-event and deterministic time. Visual styling is manually verified, not tested by CSS class assertions. Do not claim browser testing unless actually performed.
+Stop on unexpected failures, infrastructure issues, scope conflicts, security concerns or interrupted execution. Preserve work and report exact state. Never claim user verification unless it happened. Never run real mutation requests in automated frontend tests. MSW must reject unexpected HTTP requests; verify expected requests and use isolated fixtures, accessible queries, user-event and deterministic time. Visual styling is manually verified, not tested by CSS class assertions. Do not claim browser testing unless actually performed.
 
 ## 6. Feature checklist (proposed focused scenarios, not a hard cap)
 Functional test checkboxes in F1–F6 are separate scenarios; do not batch failures. F0 and F7 are infrastructure/manual acceptance checklists, not forced RED cycles. Implement all required behaviour even where manual acceptance covers secondary cases.
 
 ### F0 — Scaffold (authorize separately)
-- [ ] Vite React TS, Tailwind, routing and test infrastructure; smoke test passes.
-- [ ] Environment example, scripts dev/test/test:coverage/typecheck/build; no secrets; no backend edits.
+- [x] Vite React TS, Tailwind, routing and test infrastructure; smoke test passes.
+- [x] Environment example, scripts dev/test/test:coverage/typecheck/build; no secrets; no backend edits.
 
 ### F1 — Auth and route access
-- [ ] Registration submits valid credentials and navigates to login on success.
-- [ ] Login stores session and navigates to home on success.
-- [ ] Invalid credentials show error without creating a session.
-- [ ] Unauthenticated protected route redirects to login.
-- [ ] Internal navigation and back navigation preserve the authenticated session.
-- [ ] Logout clears session and prevents protected access.
-- [ ] Protected API 401 clears session and redirects to login without a loop.
-Implement labeled forms, validation, logout, role-aware navigation, loading/error states. Public landing shell may show login CTA; events are protected. Manual verify registration errors, refresh requiring login, and 403 preserving the session.
+
+Approved product decisions: homepage `/`, `/login` and `/register` are public. Guests can navigate the public shell and discovery interface, but must sign in to access actual event data, booking, My Bookings or admin functionality. Do not fetch protected APIs as a guest. Authenticated homepage loads real events in F2. Proposed protected routes are `/events`, `/events/:id`, `/my-bookings`, `/admin` (ADMIN only); introduce routes when needed.
+
+AuthProvider stays above route changes; user and token live together in memory, with derived authentication status. Use local form state and React Router navigation state for the requested internal destination. Registration redirects to login with success feedback, never automatically signs in. Login returns to the originally requested safe internal protected destination or homepage. Preserve query parameters when appropriate; reject external, protocol-relative and unsafe redirect destinations. Logout clears session and returns to public homepage. Refresh/remount requires login again for protected functionality. No persistent token storage. Backend enforces authorization.
+
+Shared native-fetch client handles base URL, JSON/204, structured errors and Bearer tokens for protected requests. Protected 401 clears the relevant session and redirects to login without loops; login INVALID_CREDENTIALS and 403 do not trigger session clearing. Avoid stale requests clearing a newer session. Keep feature API modules separate from UI. No real event or booking feature implementation in F1.
+
+- [ ] F1.01 Guest opens My Bookings: redirect to /login and show Sign in. Reported GREEN (2 tests passed, typecheck passed); verify manual commit/history before marking complete.
+- [ ] F1.02 Guest opens homepage: remain on public homepage without protected requests.
+- [ ] F1.03 Guest navigates to login: accessible email/password form.
+- [ ] F1.04 Guest navigates to registration: accessible registration form.
+- [ ] F1.05 Invalid registration input: validation feedback, no submission.
+- [ ] F1.06 Valid registration: correct email/password request, redirect to login with success feedback.
+- [ ] F1.07 Duplicate registration: meaningful error, no session.
+- [ ] F1.08 Invalid login input: validation feedback, no submission.
+- [ ] F1.09 Valid login: correct request, in-memory session, homepage destination.
+- [ ] F1.10 Login after protected redirect: return to requested safe internal page.
+- [ ] F1.11 Incorrect credentials: error, remain unauthenticated.
+- [ ] F1.12 SPA navigation preserves session and permits protected access.
+- [ ] F1.13 Protected API request sends correct Bearer token.
+- [ ] F1.14 Logout clears session, returns home and prevents protected access.
+- [ ] F1.15 Protected API 401 clears session and redirects to login without loop.
+- [ ] F1.16 Application remount does not restore previous session.
+- [ ] F1.17 Network failure displays recoverable error.
+- [ ] F1.18 Pending submission prevents duplicate requests.
+
+Use one new test case at a time; split scenarios when needed, never force a failure. Test API client behaviour with MSW and focused harnesses where real feature pages are not yet implemented. Validate against current contract (email trim/lowercase, password minimum eight characters and maximum 72 UTF-8 bytes; never trim password). Verify 403 preserves session, unsafe return destinations fall back to home, back navigation, both forms' loading/error states and role-aware navigation. Admin route authorization belongs to F6. Record any deferred secondary coverage explicitly.
 
 ### F2 — Upcoming events and home
 - [ ] Authenticated home loads and renders upcoming event cards from API.
 - [ ] Empty results display useful empty state.
-Implement responsive shell, original visual styling, card details, category images and booking links. Every card has a Book action disabled for sold-out or started events; the detail page must enforce the same eligibility. Use licensed/original local images with fallback and alt text; do not commit third-party reference screenshots as application assets. Manual verify loading/network error/retry.
+Implement public guest discovery shell with sign-in CTA and no protected API requests; authenticated home shows actual events. Implement responsive shell, original visual styling, card details, category images and booking links. Every card has a Book action disabled for sold-out or started events; the detail page must enforce the same eligibility. Use licensed/original local images with fallback and alt text; do not commit third-party reference screenshots as application assets. Manual verify loading/network error/retry.
 
 ### F3 — Search, filters and location
 - [ ] Submitting search and selected filters sends correct encoded query and renders returned results.
@@ -131,9 +150,9 @@ Implement reusable create/edit form, field errors, duplicate code and deletion c
 - [ ] Deployment/CI only after authorization; configure API URL/CORS and SPA route fallback; no secrets in frontend.
 
 ## 7. Git and AI handoff
-Follow latest root AGENTS.md; do not overwrite it. The user alone stages and commits. Antigravity may suggest exact commands and read-only Git inspection, never execute Git writes. Before any manual commit, ensure Codex is paused and the index contains only intended files; do not unstage or alter someone else's work. Use actual paths, not git add . or git add -A. Preserve all history. Use descriptive messages and actual verification results, never invented hashes or claims of manual execution.
+Follow latest root AGENTS.md; do not overwrite it. Antigravity may stage and commit only within an explicitly authorized feature. Before any commit, ensure Codex is paused and the index contains only intended files; do not unstage or alter someone else's work. Record starting HEAD and inspect staged diff. No reset, amend, rebase, stash, branch switch, force push, destructive cleanup or push without explicit approval. Use actual paths, not git add . or git add -A. Preserve all history. Use descriptive messages and actual verification results, never invented hashes or claims of manual execution.
 
-PowerShell examples from repository root (replace example paths and counts with actual verified values; user runs these, not Antigravity):
+PowerShell examples from repository root (replace example paths and counts with actual verified values; authorized agent or user runs these):
 
 ```powershell
 git status --short
@@ -154,9 +173,9 @@ git commit --cleanup=verbatim -m "feat: establish authentication after successfu
 git --no-pager log -1 --format=%B
 ```
 
-Use chore: for scaffold, refactor: for behaviour-preserving changes, docs: for roadmap, and test: for already-passing regression coverage (say it passed as written). Exactly two empty lines before AI trailers; three PowerShell newline escapes after body produce that spacing. Attribute every actual AI tool contributing to a commit, including ChatGPT for planning where applicable. Preserve complete original AI histories under root prompts/ per assessment, redacting only permitted details. Never claim manual verification unless actually performed. Report commands, observed results, changed files, decisions, debt and pending checklist items at every gate. User supplies commit hashes after manual commits. Do not modify shared roadmap while Codex is active.
+Use chore: for scaffold, refactor: for behaviour-preserving changes, docs: for roadmap, and test: for already-passing regression coverage (say it passed as written). Exactly two empty lines before AI trailers; three PowerShell newline escapes after body produce that spacing. Attribute every actual AI tool contributing to a commit, including ChatGPT for planning where applicable. Preserve complete original AI histories under root prompts/ per assessment, redacting only permitted details. Never claim manual verification unless actually performed. Report commands, observed results, changed files, decisions, debt and pending checklist items at every gate. Agent reports verified hashes for its commits; user supplies hashes for manual commits. Do not modify shared roadmap while Codex is active.
 
-## 8. First Antigravity authorization (F0 only)
+## 8. Historical first Antigravity authorization (F0 completed; do not repeat)
 
 Read the assessment, current AGENTS.md, API_CONTRACT.md, BACKEND_TASKS.md, this roadmap and supplied screenshots. First inspect frontend directory and report proposed scaffold, dependencies, scripts, port/API configuration and any conflicts. Ask for approval before edits if there is ambiguity or existing work. Once user authorizes scaffold, create only frontend infrastructure and a minimal passing smoke test; no auth, homepage or future feature implementation. Run test, typecheck and build; show actual results and changed paths. Stop. Do not stage or commit anything. User reviews and commits F0 manually when Codex is paused.
 
