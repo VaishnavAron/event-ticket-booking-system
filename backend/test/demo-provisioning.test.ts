@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { provisionDemo } from "../scripts/provision-demo";
@@ -15,6 +16,27 @@ beforeAll(async () => {
 afterAll(async () => {
   await prisma.$disconnect();
 });
+
+test("refuses hosted provisioning unless explicitly authorized for the dedicated target", () => {
+  const env = {
+    ...process.env,
+    DEMO_DATABASE_URL: "postgresql://tickets_test:unused@127.0.0.1:1/tickets_test",
+    DEMO_DATABASE_HOST: "127.0.0.1",
+  };
+
+  const unauthorized = spawnSync(process.execPath, ["--import", "tsx", "scripts/provision-demo.ts"],
+    { env, encoding: "utf8", timeout: 8_000 });
+  expect(unauthorized.error).toBeUndefined();
+  expect(unauthorized.status).toBe(1);
+  expect(unauthorized.stderr).toContain("Explicit --apply authorization is required");
+
+  const wrongTarget = spawnSync(process.execPath, ["--import", "tsx", "scripts/provision-demo.ts", "--apply"],
+    { env, encoding: "utf8", timeout: 8_000 });
+  expect(wrongTarget.error).toBeUndefined();
+  expect(wrongTarget.status).toBe(1);
+  expect(wrongTarget.stderr).toContain("Expected the dedicated Neon tickets_demo target");
+  expect(wrongTarget.stderr).not.toContain(env.DEMO_DATABASE_URL);
+}, 18_000);
 
 test("provisions both demo roles and seeds events without overwriting them on repeat", async () => {
   const user = { email: `demo-user-${randomUUID()}@example.test`, password: randomUUID() };
