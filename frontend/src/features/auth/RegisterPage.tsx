@@ -14,9 +14,13 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
     setSubmitError(null);
     const errors = validateAuthCredentials(email, password);
     setFieldErrors(errors);
@@ -24,6 +28,7 @@ export function RegisterPage() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       await registerUser({
         email: normalizeEmail(email),
@@ -40,6 +45,8 @@ export function RegisterPage() {
       } else {
         setSubmitError("Unable to create account. Please try again.");
       }
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -117,7 +124,8 @@ export function RegisterPage() {
         </div>
         <button
           type="submit"
-          className="w-full rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+          disabled={isSubmitting}
+          className="w-full rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           Create account
         </button>
