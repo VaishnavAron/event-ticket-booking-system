@@ -1,6 +1,6 @@
 # Frontend development roadmap
 
-Status: F0, F1 and F2 complete and independently verified (authenticated live API verification pending). Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
+Status: F0, F1, F2 and F3 complete and independently verified. Remaining work requires explicit feature authorization. This document alone does not authorize implementation or commits.
 
 **Feature-level human control:** After explicit authorization of a frontend feature, Antigravity may execute individual TDD cycles and create properly attributed commits within that feature. The user approves requirements and architecture, independently verifies the feature and approves the next feature. No simultaneous Git writers; no destructive Git operations or shared-file edits. F0 and the first supervised F1 cycle retain their actual manual history.
 
@@ -119,12 +119,12 @@ Independent verification: 22 tests passed across 6 files in 6.79 seconds; typech
 Implement public guest discovery shell with sign-in CTA and no protected API requests; authenticated home shows actual events. Implement responsive shell, original visual styling, card details, category images and booking links. Every card has a Book action disabled for sold-out or started events; the detail page must enforce the same eligibility. Use licensed/original local images with fallback and alt text; do not commit third-party reference screenshots as application assets. Manual verify loading/network error/retry.
 
 ### F3 — Search, filters and location
-- [ ] F3.01 — Searching by event name sends the correctly encoded query and renders returned results.
-- [ ] F3.02 — Combined category, location, date and price filters send the correct query parameters and render matching results.
-- [ ] F3.03 — Invalid or reversed filter ranges display validation feedback without submitting an API request.
-- [ ] F3.04 — Reset clears all filters and reloads upcoming events.
+- [x] F3.01 — Searching by event name sends the correctly encoded query and renders returned results.
+- [x] F3.02 — Combined category, location, date and price filters send the correct query parameters and render matching results.
+- [x] F3.03 — Invalid or reversed filter ranges display validation feedback without submitting an API request.
+- [x] F3.04 — Reset clears all filters and reloads upcoming events.
 
-Correction & alignment scenarios implemented (pending user independent review for final F3 acceptance):
+Independent verification: 35 tests passed across 7 files in 16.69 seconds; typecheck passed; production build passed in 854ms; coverage 89.68% statements, 82.73% branches, 88.54% functions, 89.55% lines; live browser verification of F3 passed.
 - Price normalization (`1` → `1.00`, `10.5` → `10.50`) and exact `BigInt` paise range validation without float precision loss.
 - Pre-fetch validation of URL-derived filters including rollover calendar dates (`2027-02-30`).
 - Local calendar date display in `EventFilterBar` for `Today` / `This weekend` shortcuts.
@@ -138,10 +138,12 @@ Verification evidence (agent-run): 35 tests passed across 7 files (`17.25s`), `t
 Implement all seven parameters, city selector, category tabs and date shortcuts, clear/reset, empty/error states. Manual verify each filter and combinations, invalid ranges and URL navigation.
 
 ### F4 — Booking detail and quantity
-- [ ] Sold-out event cannot be booked.
-- [ ] Started event cannot be booked.
-- [ ] Valid quantity selection submits correct tickets and shows server confirmation.
-- [ ] Server inventory conflict displays error and refreshes availability without false success.
+- [ ] F4.01 — Sold-out events cannot be booked.
+- [ ] F4.02 — Events that have already started cannot be booked.
+- [ ] F4.03 — Selecting a valid ticket quantity submits the correct booking request and displays server-confirmed booking details.
+- [ ] F4.04 — An insufficient-inventory conflict displays meaningful feedback, refreshes availability and does not display false booking success.
+- [ ] F4.05 — Invalid quantities, including zero, negative, fractional and quantities exceeding available seats, are rejected without submitting a booking request.
+- [ ] F4.06 — Repeated clicks while a booking request is pending do not create duplicate booking requests.
 Implement detail route, quantity bounds, price preview, loading and duplicate-submit protection. Manual verify quantity limits, direct navigation and mobile dialog.
 
 ### F5 — My bookings and cancellation
