@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -247,5 +247,103 @@ describe("Authentication routing", () => {
     await user.click(screen.getByRole("button", { name: /log out/i }));
     expect(window.sessionStorage.length).toBe(0);
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
+  });
+
+  it("F8.02 safely discards expired, malformed, or corrupted sessionStorage auth state", () => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const pastExp = Math.floor(Date.now() / 1000) - 60;
+    const expiredPayload = btoa(JSON.stringify({ sub: "usr_1", exp: pastExp }));
+    const expiredJwt = `${header}.${expiredPayload}.sig`;
+
+    window.sessionStorage.setItem(
+      "eventmanager.auth.session",
+      JSON.stringify({
+        accessToken: expiredJwt,
+        user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+      }),
+    );
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+    expect(window.sessionStorage.getItem("eventmanager.auth.session")).toBeNull();
+    unmount();
+
+    window.sessionStorage.setItem("eventmanager.auth.session", "{corrupted-json");
+    const { unmount: unmountCorrupted } = render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+    expect(window.sessionStorage.getItem("eventmanager.auth.session")).toBeNull();
+    unmountCorrupted();
+
+    window.sessionStorage.setItem(
+      "eventmanager.auth.session",
+      JSON.stringify({
+        accessToken: "bad.jwt.payload",
+        user: { id: "usr_1", email: "sam@example.com", role: "ADMIN" },
+      }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+    expect(window.sessionStorage.getItem("eventmanager.auth.session")).toBeNull();
+  });
+
+  it("F8.03 clears restored sessionStorage state when a protected API returns 401", async () => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const payload = btoa(JSON.stringify({ sub: "usr_1", exp: futureExp }));
+    const validJwt = `${header}.${payload}.sig`;
+
+    window.sessionStorage.setItem(
+      "eventmanager.auth.session",
+      JSON.stringify({
+        accessToken: validJwt,
+        user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+      }),
+    );
+
+    server.use(
+      http.get("http://localhost:3000/api/bookings/me", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "UNAUTHORIZED",
+              message: "Invalid or expired token.",
+            },
+          },
+          { status: 401 },
+        ),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("location-pathname")).toHaveTextContent(
+        "/login",
+      );
+    });
+    expect(window.sessionStorage.getItem("eventmanager.auth.session")).toBeNull();
   });
 });
