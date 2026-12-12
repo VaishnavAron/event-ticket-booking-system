@@ -82,4 +82,39 @@ describe("Home page upcoming events", () => {
     ).toBeDisabled();
     expect(eventsAuthHeader).toBe("Bearer jwt-token-1");
   });
+
+  it("displays a useful empty state when no upcoming events are returned", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "No upcoming events right now" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/no scheduled upcoming events available/i),
+    ).toBeInTheDocument();
+  });
 });
