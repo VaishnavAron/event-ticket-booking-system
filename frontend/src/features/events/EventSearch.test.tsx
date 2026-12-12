@@ -446,4 +446,54 @@ describe("Event search and filters", () => {
       await screen.findByText(/enter a valid calendar date/i),
     ).toBeInTheDocument();
   });
+
+  it("displays local calendar dates in date inputs when Today shortcut is selected", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+      http.get("http://localhost:3000/api/events/search", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+
+    const now = new Date();
+    const expectedLocalToday = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Upcoming events" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^today$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "No matching events found" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/from date/i)).toHaveValue(expectedLocalToday);
+    expect(screen.getByLabelText(/to date/i)).toHaveValue(expectedLocalToday);
+  });
 });
