@@ -144,6 +144,14 @@ Implement all seven parameters, city selector, category tabs and date shortcuts,
 - [ ] F4.04 — An insufficient-inventory conflict displays meaningful feedback, refreshes availability and does not display false booking success.
 - [ ] F4.05 — Invalid quantities, including zero, negative, fractional and quantities exceeding available seats, are rejected without submitting a booking request.
 - [ ] F4.06 — Repeated clicks while a booking request is pending do not create duplicate booking requests.
+- [ ] F4.07 — After successfully booking all available tickets, navigating away and returning through browser Back must retrieve fresh inventory, display Sold out and prevent another booking attempt.
+- [ ] F4.08 — When an insufficient-inventory conflict refreshes availability to zero, the open booking dialog must disable confirmation and prevent further booking requests.
+
+Independent manual integration defect discovered by Vaishnav Aron (F4 acceptance pending):
+- Reproduction: Opened Noon On The Terrace (32 available seats), booked all 32 tickets, observed Sold out, clicked View My Bookings, then used browser Back to return to the event details page.
+- Expected: Fresh inventory is fetched on return, showing Sold out and preventing booking; after a 409 INSUFFICIENT_SEATS refresh to 0 seats, the booking dialog disables confirmation.
+- Observed: Browser Back restored stale router navigation state showing 32 available seats; submitting 32 tickets again was correctly rejected by the backend with INSUFFICIENT_SEATS and refreshed availability to 0, but the open booking dialog still showed an enabled Confirm booking button. Backend inventory protection worked correctly.
+
 Implement detail route, quantity bounds, price preview, loading and duplicate-submit protection. Manual verify quantity limits, direct navigation and mobile dialog.
 
 ### F5 — My bookings and cancellation
