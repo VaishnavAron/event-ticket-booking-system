@@ -89,4 +89,71 @@ describe("My Bookings page", () => {
     expect(screen.getByText("CANCELLED")).toBeInTheDocument();
     expect(capturedAuth).toBe("Bearer jwt-token-1");
   });
+
+  it("F5.02 disables cancellation for cancelled bookings and bookings whose event has started", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json(
+          {
+            bookings: [
+              {
+                id: "bkg_cancelled",
+                userId: "usr_1",
+                event: {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  name: "Harbour After Dark",
+                  startsAt: "2027-06-05T14:00:00.000Z",
+                },
+                tickets: 1,
+                totalPrice: "850.00",
+                bookedAt: "2027-01-10T09:00:00.000Z",
+                status: "CANCELLED",
+              },
+              {
+                id: "bkg_started",
+                userId: "usr_1",
+                event: {
+                  id: "22222222-2222-4222-8222-222222222222",
+                  name: "Past Keynote",
+                  startsAt: "2020-01-01T10:00:00.000Z",
+                },
+                tickets: 2,
+                totalPrice: "1000.00",
+                bookedAt: "2019-12-15T10:00:00.000Z",
+                status: "CONFIRMED",
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Cancelled" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Event started" }),
+    ).toBeDisabled();
+  });
 });
