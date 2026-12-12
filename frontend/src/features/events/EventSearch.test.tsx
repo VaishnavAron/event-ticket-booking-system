@@ -145,6 +145,7 @@ describe("Event search and filters", () => {
 
     await user.selectOptions(screen.getByLabelText("Location"), "Mumbai");
     await user.click(screen.getByRole("button", { name: /^concert$/i }));
+    await user.click(screen.getByRole("button", { name: /^filters/i }));
     await user.type(screen.getByLabelText(/from date/i), "2027-08-01");
     await user.type(screen.getByLabelText(/to date/i), "2027-08-31");
     await user.type(screen.getByLabelText(/min price/i), "400");
@@ -194,6 +195,7 @@ describe("Event search and filters", () => {
       await screen.findByRole("heading", { name: "Upcoming events" }),
     ).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: /^filters/i }));
     await user.type(screen.getByLabelText(/min price/i), "900");
     await user.type(screen.getByLabelText(/max price/i), "400");
     await user.click(screen.getByRole("button", { name: /apply filters/i }));
@@ -336,6 +338,7 @@ describe("Event search and filters", () => {
       await screen.findByRole("heading", { name: "Upcoming events" }),
     ).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: /^filters/i }));
     await user.type(screen.getByLabelText(/min price/i), "1");
     await user.type(
       screen.getByLabelText(/max price/i),
@@ -381,6 +384,7 @@ describe("Event search and filters", () => {
       await screen.findByRole("heading", { name: "Upcoming events" }),
     ).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: /^filters/i }));
     const minInput = screen.getByLabelText(/min price/i);
     const maxInput = screen.getByLabelText(/max price/i);
     const applyButton = screen.getByRole("button", { name: /apply filters/i });
@@ -493,6 +497,7 @@ describe("Event search and filters", () => {
     expect(
       await screen.findByRole("heading", { name: "No matching events found" }),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^filters/i }));
     expect(screen.getByLabelText(/from date/i)).toHaveValue(expectedLocalToday);
     expect(screen.getByLabelText(/to date/i)).toHaveValue(expectedLocalToday);
   });

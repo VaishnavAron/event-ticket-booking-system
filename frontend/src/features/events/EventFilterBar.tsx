@@ -5,29 +5,26 @@ import {
 } from "./events.filters";
 
 interface EventFilterBarProps {
-  visibleOnMobile: boolean;
+  id?: string;
   draftFilters: EventSearchFilters;
   validationError: string | null;
   onDraftChange: (updater: (prev: EventSearchFilters) => EventSearchFilters) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  onReset: () => void;
 }
 
 export function EventFilterBar({
-  visibleOnMobile,
+  id = "advanced-event-filters",
   draftFilters,
   validationError,
   onDraftChange,
   onSubmit,
-  onReset,
 }: EventFilterBarProps) {
   return (
     <form
+      id={id}
       onSubmit={onSubmit}
       aria-label="Event filters"
-      className={`${
-        visibleOnMobile ? "block" : "hidden"
-      } rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs md:block`}
+      className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs"
       noValidate
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -149,13 +146,6 @@ export function EventFilterBar({
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={onReset}
-          className="rounded-lg border border-neutral-300 px-4 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-        >
-          Reset
-        </button>
         <button
           type="submit"
           className="rounded-lg bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-neutral-800"

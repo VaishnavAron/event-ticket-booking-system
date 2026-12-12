@@ -78,6 +78,19 @@ export function hasActiveFilters(filters: EventSearchFilters): boolean {
   return API_FILTER_KEYS.some((key) => filters[key].trim().length > 0);
 }
 
+const ADVANCED_FILTER_KEYS: Array<keyof EventSearchFilters> = [
+  "venue",
+  "startsFrom",
+  "startsTo",
+  "minPrice",
+  "maxPrice",
+];
+
+export function countActiveAdvancedFilters(filters: EventSearchFilters): number {
+  return ADVANCED_FILTER_KEYS.filter((key) => filters[key].trim().length > 0)
+    .length;
+}
+
 const ISO_OFFSET_PATTERN = /T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
 function toIsoBound(value: string, edge: "start" | "end"): string | null {

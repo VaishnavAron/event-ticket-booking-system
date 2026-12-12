@@ -9,6 +9,7 @@ import { fetchUpcomingEvents, searchEvents } from "./events.api";
 import { EVENT_CATEGORIES, SEED_CITIES } from "./events.constants";
 import {
   buildUrlSearchParams,
+  countActiveAdvancedFilters,
   EMPTY_EVENT_FILTERS,
   getThisWeekendBounds,
   getTodayBounds,
@@ -132,7 +133,7 @@ export function HomePage() {
 
   const [draftFilters, setDraftFilters] = useState<EventSearchFilters>(filters);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const [events, setEvents] = useState<EventItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -255,6 +256,7 @@ export function HomePage() {
   }
 
   const filtered = hasActiveFilters(filters);
+  const activeAdvancedCount = countActiveAdvancedFilters(filters);
 
   return (
     <div className="space-y-6">
@@ -268,15 +270,29 @@ export function HomePage() {
               Explore live concerts, theatre, conferences, and sports fixtures.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowMobileFilters((prev) => !prev)}
-            aria-expanded={showMobileFilters}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 md:hidden"
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Filters
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {filtered || showAdvancedFilters ? (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+              >
+                Reset
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters((prev) => !prev)}
+              aria-expanded={showAdvancedFilters}
+              aria-controls="advanced-event-filters"
+              className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <span>
+                Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ""}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -349,14 +365,15 @@ export function HomePage() {
         </div>
       </section>
 
-      <EventFilterBar
-        visibleOnMobile={showMobileFilters}
-        draftFilters={draftFilters}
-        validationError={null}
-        onDraftChange={setDraftFilters}
-        onSubmit={handleApplyFilters}
-        onReset={handleResetFilters}
-      />
+      {showAdvancedFilters ? (
+        <EventFilterBar
+          id="advanced-event-filters"
+          draftFilters={draftFilters}
+          validationError={null}
+          onDraftChange={setDraftFilters}
+          onSubmit={handleApplyFilters}
+        />
+      ) : null}
 
       {validationError ? (
         <p
