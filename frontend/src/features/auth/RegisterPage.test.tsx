@@ -95,4 +95,41 @@ describe("Registration page", () => {
       password: "password123",
     });
   });
+
+  it("displays a meaningful error and creates no session on duplicate registration", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/register", () => {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "EMAIL_ALREADY_REGISTERED",
+              message: "An account with this email already exists.",
+              details: [],
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/register"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByText("An account with this email already exists."),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(
+      "/register",
+    );
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+  });
 });
