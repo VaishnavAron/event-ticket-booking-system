@@ -156,4 +156,99 @@ describe("My Bookings page", () => {
       screen.getByRole("button", { name: "Event started" }),
     ).toBeDisabled();
   });
+
+  it("F5.03 confirms an eligible cancellation, calls API, and updates status while preserving historical total", async () => {
+    const bookingId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    let cancelAuth: string | null = null;
+    let cancelCalls = 0;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/bookings/me", () => {
+        return HttpResponse.json(
+          {
+            bookings: [
+              {
+                id: bookingId,
+                userId: "usr_1",
+                event: {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  name: "Harbour After Dark",
+                  startsAt: "2027-06-05T14:00:00.000Z",
+                },
+                tickets: 2,
+                totalPrice: "1700.00",
+                bookedAt: "2027-01-10T09:00:00.000Z",
+                status: cancelCalls > 0 ? "CANCELLED" : "CONFIRMED",
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+      http.post(
+        `http://localhost:3000/api/bookings/${bookingId}/cancel`,
+        ({ request }) => {
+          cancelCalls += 1;
+          cancelAuth = request.headers.get("authorization");
+          return HttpResponse.json(
+            {
+              booking: {
+                id: bookingId,
+                userId: "usr_1",
+                event: {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  name: "Harbour After Dark",
+                  startsAt: "2027-06-05T14:00:00.000Z",
+                },
+                tickets: 2,
+                totalPrice: "1700.00",
+                bookedAt: "2027-01-10T09:00:00.000Z",
+                status: "CANCELLED",
+              },
+            },
+            { status: 200 },
+          );
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /cancel booking/i }),
+    );
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(/releases your reserved tickets/i);
+    await user.click(
+      screen.getByRole("button", { name: /confirm cancellation/i }),
+    );
+
+    expect(await screen.findByText("CANCELLED")).toBeInTheDocument();
+    expect(screen.getByText(/1,700\.00/)).toBeInTheDocument();
+    expect(screen.getByText(/2 tickets/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cancelled" }),
+    ).toBeDisabled();
+    expect(cancelCalls).toBe(1);
+    expect(cancelAuth).toBe("Bearer jwt-token-1");
+  });
 });
