@@ -161,4 +161,48 @@ describe("Authentication routing", () => {
     await user.click(screen.getByRole("link", { name: "My Bookings" }));
     expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
   });
+
+  it("does not restore the previous session when the application remounts", async () => {
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("button", { name: /log out/i }),
+    ).toBeInTheDocument();
+
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+        <LocationObserver />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/login");
+    expect(
+      screen.getByRole("heading", { name: "Sign in" }),
+    ).toBeInTheDocument();
+  });
 });
