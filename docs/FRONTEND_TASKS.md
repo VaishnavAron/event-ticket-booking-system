@@ -164,21 +164,24 @@ Independent verification: 49 tests passed across 9 files; coverage execution com
 Implement confirmation, error handling, empty state, refresh availability and preserve historical total. On conflict keep server-authoritative status and refetch. Verify both started and cancelled buttons are disabled.
 
 ### F6 — Admin management
-- [ ] F6.01 — A non-admin user cannot access the admin dashboard through navigation or direct URL entry and cannot initiate admin API mutations.
-- [ ] F6.02 — An authenticated admin can access the dashboard and retrieve and display the event management list.
-- [ ] F6.03 — Creating a valid event submits the correct API payload and displays the server-created event.
-- [ ] F6.04 — Invalid event form inputs are rejected without submitting a mutation, and backend field-level validation errors are displayed meaningfully.
-- [ ] F6.05 — Editing an existing event submits the correct editable fields, preserves event identity and does not overwrite available inventory.
-- [ ] F6.06 — Confirming event deletion calls the correct endpoint and removes the event from the displayed list after server success.
-- [ ] F6.07 — Event mutation conflicts, including duplicate event codes and deletion of events with existing bookings, display meaningful feedback without falsely reporting success or corrupting the displayed list.
-- [ ] F6.08 — Adding seats validates positive integer quantities, submits the correct payload and updates inventory using the authoritative server response.
+- [x] F6.01 — A non-admin user cannot access the admin dashboard through navigation or direct URL entry and cannot initiate admin API mutations.
+- [x] F6.02 — An authenticated admin can access the dashboard and retrieve and display the event management list.
+- [x] F6.03 — Creating a valid event submits the correct API payload and displays the server-created event.
+- [x] F6.04 — Invalid event form inputs are rejected without submitting a mutation, and backend field-level validation errors are displayed meaningfully.
+- [x] F6.05 — Editing an existing event submits the correct editable fields, preserves event identity and does not overwrite available inventory.
+- [x] F6.06 — Confirming event deletion calls the correct endpoint and removes the event from the displayed list after server success.
+- [x] F6.07 — Event mutation conflicts, including duplicate event codes and deletion of events with existing bookings, display meaningful feedback without falsely reporting success or corrupting the displayed list.
+- [x] F6.08 — Adding seats validates positive integer quantities, submits the correct payload and updates inventory using the authoritative server response.
+
+Independent verification: 57 tests passed across 10 files; typecheck passed; production build passed. Manual admin verification was largely successful, including deletion conflict for events with booking history; clean browser deletion of an event without bookings remains to be explicitly verified.
+
 Implement reusable create/edit form, field errors, duplicate code and deletion conflict messages, admin table, loading/empty states. Manual verify invalid input and API failures. No image upload in required scope.
 
 ### F7 — Integration and acceptance
-- [ ] Verify all 11 endpoints with actual local backend and isolated development fixtures (not production test mutations).
-- [ ] Verify auth, search, booking, cancellation and admin flows in browser; no console errors.
+- [x] Verify all 11 endpoints with actual local backend and isolated development fixtures (not production test mutations).
+- [ ] Verify auth, search, booking, cancellation and admin flows in browser (including clean deletion of an event without bookings and F7 category/city dropdowns); no console errors.
 - [ ] Check mobile (~375px), tablet (~768px), desktop (~1440px), keyboard and focus; no horizontal overflow.
-- [ ] Run full frontend tests, coverage, typecheck, build; record actual results and meaningful uncovered branches.
+- [x] Run full frontend tests, coverage, typecheck, build; record actual results and meaningful uncovered branches (59 tests across 10 files; 87.42% statements, 81.26% branches, 91.54% functions, 87.23% lines; build 1.25s).
 - [ ] Capture final screenshots; document setup and test commands, AI usage and any limitations. Coordinate root README with backend owner.
 - [ ] Deployment/CI only after authorization; configure API URL/CORS and SPA route fallback; no secrets in frontend.
 
