@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ApiError } from "../../lib/api-client";
 import { loginUser } from "./auth.api";
 import {
   normalizeEmail,
@@ -22,29 +23,47 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AuthValidationErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSubmitError(null);
     const errors = validateAuthCredentials(email, password);
     setFieldErrors(errors);
     if (errors.email || errors.password) {
       return;
     }
 
-    const response = await loginUser({
-      email: normalizeEmail(email),
-      password,
-    });
-    setSession({
-      accessToken: response.accessToken,
-      user: response.user,
-    });
-    navigate(getSafeRedirectTarget(state?.from), { replace: true });
+    try {
+      const response = await loginUser({
+        email: normalizeEmail(email),
+        password,
+      });
+      setSession({
+        accessToken: response.accessToken,
+        user: response.user,
+      });
+      navigate(getSafeRedirectTarget(state?.from), { replace: true });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError("Unable to sign in. Please try again.");
+      }
+    }
   }
 
   return (
     <section className="mx-auto max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-xs">
       <h1 className="text-2xl font-bold text-neutral-900">Sign in</h1>
+      {submitError ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+        >
+          {submitError}
+        </p>
+      ) : null}
       {state?.registeredMessage ? (
         <p
           role="status"
