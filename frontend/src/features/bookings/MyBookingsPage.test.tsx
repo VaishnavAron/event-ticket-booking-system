@@ -1,0 +1,92 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+import { App } from "../../app/App";
+import { server } from "../../test/server";
+
+describe("My Bookings page", () => {
+  it("F5.01 fetches and displays confirmed and cancelled bookings with historical totals", async () => {
+    let capturedAuth: string | null = null;
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () => {
+        return HttpResponse.json(
+          {
+            accessToken: "jwt-token-1",
+            user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+          },
+          { status: 200 },
+        );
+      }),
+      http.get("http://localhost:3000/api/bookings/me", ({ request }) => {
+        capturedAuth = request.headers.get("authorization");
+        return HttpResponse.json(
+          {
+            bookings: [
+              {
+                id: "bkg_1",
+                userId: "usr_1",
+                event: {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  name: "Harbour After Dark",
+                  startsAt: "2027-06-05T14:00:00.000Z",
+                },
+                tickets: 2,
+                totalPrice: "1700.00",
+                bookedAt: "2027-01-10T09:00:00.000Z",
+                status: "CONFIRMED",
+              },
+              {
+                id: "bkg_2",
+                userId: "usr_1",
+                event: {
+                  id: "22222222-2222-4222-8222-222222222222",
+                  name: "The Borrowed Monsoon",
+                  startsAt: "2027-06-12T12:30:00.000Z",
+                },
+                tickets: 3,
+                totalPrice: "1350.00",
+                bookedAt: "2027-01-05T11:15:00.000Z",
+                status: "CANCELLED",
+              },
+            ],
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/my-bookings"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Harbour After Dark" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /back to events/i })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(screen.getByText(/bkg_1/)).toBeInTheDocument();
+    expect(screen.getByText(/2 tickets/i)).toBeInTheDocument();
+    expect(screen.getByText(/1,700\.00/)).toBeInTheDocument();
+    expect(screen.getByText("CONFIRMED")).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", { name: "The Borrowed Monsoon" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/bkg_2/)).toBeInTheDocument();
+    expect(screen.getByText(/3 tickets/i)).toBeInTheDocument();
+    expect(screen.getByText(/1,350\.00/)).toBeInTheDocument();
+    expect(screen.getByText("CANCELLED")).toBeInTheDocument();
+    expect(capturedAuth).toBe("Bearer jwt-token-1");
+  });
+});
