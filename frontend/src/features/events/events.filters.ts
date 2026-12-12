@@ -96,6 +96,22 @@ function toIsoBound(value: string, edge: "start" | "end"): string {
   return trimmed;
 }
 
+const PRICE_INPUT_PATTERN = /^(\d{1,16})(?:\.(\d{1,2}))?$/;
+
+export function normalizePriceInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "";
+  }
+  const match = PRICE_INPUT_PATTERN.exec(trimmed);
+  if (!match) {
+    return null;
+  }
+  const intPart = match[1];
+  const fracPart = (match[2] ?? "").padEnd(2, "0");
+  return `${intPart}.${fracPart}`;
+}
+
 export function buildApiSearchQuery(
   filters: EventSearchFilters,
 ): URLSearchParams {
@@ -109,8 +125,18 @@ export function buildApiSearchQuery(
   if (filters.startsTo.trim()) {
     params.set("startsTo", toIsoBound(filters.startsTo, "end"));
   }
-  if (filters.minPrice.trim()) params.set("minPrice", filters.minPrice.trim());
-  if (filters.maxPrice.trim()) params.set("maxPrice", filters.maxPrice.trim());
+  if (filters.minPrice.trim()) {
+    params.set(
+      "minPrice",
+      normalizePriceInput(filters.minPrice) ?? filters.minPrice.trim(),
+    );
+  }
+  if (filters.maxPrice.trim()) {
+    params.set(
+      "maxPrice",
+      normalizePriceInput(filters.maxPrice) ?? filters.maxPrice.trim(),
+    );
+  }
   return params;
 }
 

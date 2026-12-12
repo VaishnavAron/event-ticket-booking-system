@@ -109,9 +109,9 @@ export function EventFilterBar({
           </label>
           <input
             id="filter-min-price"
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
+            inputMode="decimal"
+            placeholder="0.00"
             value={draftFilters.minPrice}
             onChange={(event) =>
               onDraftChange((prev) => ({
@@ -132,9 +132,9 @@ export function EventFilterBar({
           </label>
           <input
             id="filter-max-price"
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
+            inputMode="decimal"
+            placeholder="0.00"
             value={draftFilters.maxPrice}
             onChange={(event) =>
               onDraftChange((prev) => ({
