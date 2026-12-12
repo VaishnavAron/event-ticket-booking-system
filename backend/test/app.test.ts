@@ -5,6 +5,14 @@ test("Supertest can exercise the Express app without starting the server", async
   await request(app).get("/unregistered").expect(404);
 });
 
+test("returns a public JSON liveness response", async () => {
+  await request(app)
+    .get("/api/health")
+    .expect(200)
+    .expect("Content-Type", /json/)
+    .expect({ status: "ok" });
+});
+
 test("allows CORS only for configured frontend origins without bypassing auth", async () => {
   const previousOrigins = process.env.CORS_ALLOWED_ORIGINS;
   const localOrigin = "http://localhost:5173";
