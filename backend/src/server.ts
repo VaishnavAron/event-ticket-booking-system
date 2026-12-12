@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { app } from "./app";
+import { prisma } from "./db/prisma";
 
 const jwtSecret = process.env.JWT_SECRET ?? "";
 if (!/^[a-f0-9]{64}$/i.test(jwtSecret)) {
@@ -7,7 +8,30 @@ if (!/^[a-f0-9]{64}$/i.test(jwtSecret)) {
   process.exitCode = 1;
 } else {
   const port = Number(process.env.PORT ?? 3000);
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`Listening on port ${port}`);
   });
+
+  let stopping = false;
+  function stopServer(): void {
+    if (stopping) {
+      return;
+    }
+    stopping = true;
+
+    server.close((error) => {
+      if (error) {
+        console.error("Could not close the HTTP server cleanly.");
+        process.exitCode = 1;
+      }
+
+      void prisma.$disconnect().catch(() => {
+        console.error("Could not disconnect the database cleanly.");
+        process.exitCode = 1;
+      });
+    });
+  }
+
+  process.once("SIGINT", stopServer);
+  process.once("SIGTERM", stopServer);
 }
