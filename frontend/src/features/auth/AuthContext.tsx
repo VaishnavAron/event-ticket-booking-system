@@ -8,6 +8,12 @@ import {
   type ReactNode,
 } from "react";
 
+import {
+  clearStoredAuthSession,
+  readStoredAuthSession,
+  writeStoredAuthSession,
+} from "./auth.storage";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -35,16 +41,17 @@ interface AuthContextValue extends AuthState {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [auth, setAuth] = useState<AuthState>({
-    user: null,
-    accessToken: null,
+  const [auth, setAuth] = useState<AuthState>(() => {
+    const restored = readStoredAuthSession();
+    return restored ?? { user: null, accessToken: null };
   });
-  const tokenRef = useRef<string | null>(null);
+  const tokenRef = useRef<string | null>(auth.accessToken);
   const isLoggingOutRef = useRef(false);
 
   const setSession = useCallback((session: AuthSession) => {
     isLoggingOutRef.current = false;
     tokenRef.current = session.accessToken;
+    writeStoredAuthSession(session);
     setAuth({
       user: session.user,
       accessToken: session.accessToken,
@@ -56,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     tokenRef.current = null;
+    clearStoredAuthSession();
     setAuth({
       user: null,
       accessToken: null,
