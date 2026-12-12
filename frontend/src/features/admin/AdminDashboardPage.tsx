@@ -5,9 +5,14 @@ import { formatEventDate, formatInrPrice } from "../../lib/formatters";
 import { useAuth } from "../auth/AuthContext";
 import { fetchUpcomingEvents } from "../events/events.api";
 import type { EventItem } from "../events/events.types";
-import { createAdminEvent, updateAdminEvent } from "./admin.api";
+import {
+  createAdminEvent,
+  deleteAdminEvent,
+  updateAdminEvent,
+} from "./admin.api";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 import type { EventFormFieldErrors } from "./admin.validation";
+import { DeleteEventDialog } from "./DeleteEventDialog";
 import { EventFormDialog } from "./EventFormDialog";
 
 function sortEventsByStartTime(items: EventItem[]): EventItem[] {
@@ -51,6 +56,10 @@ export function AdminDashboardPage() {
     {},
   );
 
+  const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const loadEvents = useCallback(async () => {
     if (!accessToken) {
       return;
@@ -90,6 +99,38 @@ export function AdminDashboardPage() {
     setFormFieldErrors({});
     setStatusMessage(null);
     setFormState({ mode: "edit", event: eventItem });
+  }
+
+  function openDeleteDialog(eventItem: EventItem) {
+    setDeleteError(null);
+    setStatusMessage(null);
+    setDeletingEvent(eventItem);
+  }
+
+  async function handleConfirmDelete() {
+    if (!accessToken || !deletingEvent || isDeleting) {
+      return;
+    }
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminEvent(deletingEvent.id, accessToken, clearSession);
+      const deletedName = deletingEvent.name;
+      setEvents((prev) => prev.filter((item) => item.id !== deletingEvent.id));
+      setDeletingEvent(null);
+      setStatusMessage(`Deleted "${deletedName}".`);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 401) {
+          return;
+        }
+        setDeleteError(formatApiErrorMessage(error));
+      } else {
+        setDeleteError("Unable to delete event. Please try again.");
+      }
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   async function handleCreateSubmit(payload: CreateEventPayload) {
@@ -299,6 +340,7 @@ export function AdminDashboardPage() {
                       </button>
                       <button
                         type="button"
+                        onClick={() => openDeleteDialog(eventItem)}
                         className="rounded-md border border-red-300 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
                       >
                         Delete
@@ -328,6 +370,20 @@ export function AdminDashboardPage() {
           onSubmitEdit={(eventId, payload) =>
             void handleEditSubmit(eventId, payload)
           }
+        />
+      )}
+
+      {deletingEvent && (
+        <DeleteEventDialog
+          eventItem={deletingEvent}
+          isDeleting={isDeleting}
+          errorMessage={deleteError}
+          onCancel={() => {
+            if (!isDeleting) {
+              setDeletingEvent(null);
+            }
+          }}
+          onConfirm={() => void handleConfirmDelete()}
         />
       )}
     </section>
