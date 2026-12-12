@@ -7,3 +7,16 @@ test("sets security headers on API errors", async () => {
   expect(response.headers["x-content-type-options"]).toBe("nosniff");
   expect(response.headers["x-powered-by"]).toBeUndefined();
 });
+
+test("throttles login and registration independently by client IP", async () => {
+  for (const endpoint of ["login", "register"]) {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      await request(app).post(`/api/auth/${endpoint}`).send({}).expect(400);
+    }
+    const response = await request(app).post(`/api/auth/${endpoint}`).send({}).expect(429);
+    expect(Number(response.headers["retry-after"])).toBeGreaterThan(0);
+    expect(response.body).toEqual({
+      error: { code: "RATE_LIMITED", message: "Too many attempts. Try again later.", details: [] },
+    });
+  }
+});
