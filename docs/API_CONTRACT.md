@@ -7,6 +7,7 @@ The assessment defines these 11 endpoints, access rules, and booking rules. JSON
 - Use `Content-Type: application/json` for bodies and `Authorization: Bearer <accessToken>` on protected routes. Both roles may use authenticated endpoints unless marked admin-only. A missing or invalid token returns `401 UNAUTHENTICATED`. Insufficient permissions return `403 FORBIDDEN`.
 - Proposed formats are opaque string IDs, RFC 3339 timestamps with a timezone, and decimal strings with two fractional digits for INR amounts. Lists return a named array and `200`, including when empty. No pagination is proposed initially.
 - Errors consistently include a machine-readable code, a display message, and a details array. Use an empty array when there are no field-level errors. Missing resources use `404 NOT_FOUND`. Unexpected errors use `500 INTERNAL_ERROR`.
+- Unmatched API routes also use `404 NOT_FOUND`. Malformed JSON uses `400 VALIDATION_ERROR`, oversized JSON uses `413 VALIDATION_ERROR`, and unsupported JSON encoding or charset uses `415 VALIDATION_ERROR`.
 
 ```json
 {
@@ -68,6 +69,8 @@ Search accepts `name`, `venue`, `category`, `startsFrom`, `startsTo`, `minPrice`
 
 Proposed event rules define upcoming as `startsAt` later than the current time. Trim and uppercase event codes before uniqueness checks. Price and initial seat count may be zero. Change seat inventory through `add-seats`. Reject deletion of events with booking history to preserve those records.
 
+Event text and text search filters reject NUL characters. A normalized event code is limited to 2,048 UTF-8 bytes.
+
 ## Bookings and seat inventory
 
 | Endpoint | Access | Request body | Status and result |
@@ -92,3 +95,5 @@ Booking resource example:
 ```
 
 Book only before the event starts. The ticket count must be a positive integer and cannot exceed available seats. Booking stores the purchase total and reduces available seats in one transaction. Cancellation is allowed only before the event starts and returns the seats exactly once. The booking total stays fixed, and the proposed event summary shows current event details. The proposal also requires a positive integer for `add-seats`.
+
+Add Seats returns `400 VALIDATION_ERROR` if the new available seat count plus confirmed tickets would exceed PostgreSQL's integer capacity. This keeps room to restore seats on cancellation.

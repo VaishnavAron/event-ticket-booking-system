@@ -297,22 +297,39 @@ User verification of the repeated-cancellation RED (`e795972f`): expected 409, r
 
 Feature verification: all five scenarios passed. The concurrent case passed as written against PostgreSQL, returning 200 and 409 while retaining the booking history and restoring three seats only once. Codex ran 82 passing tests across 14 suites, type checking, and Prisma schema validation at the boundary.
 
-Deferred to final backend review: PostgreSQL integer inventory can reach its limit while confirmed bookings remain. If restoring seats would exceed that limit, the cancellation transaction rolls back. The capacity policy remains open.
+User verification after Feature 12: Vaishnav independently ran full backend regression. All 82 tests across 14 suites passed in 14.097 seconds.
 
-Planned remaining scenarios: 33 (including the conditional deletion-history test). Actual RED/GREEN count depends on which tests already pass; add a test if a discovered defect or required behaviour warrants it. Do not manufacture failures or omit required behaviour to meet this estimate.
+### B13 — Correctness
+
+- [x] Reserve integer capacity for confirmed tickets when adding seats. The PostgreSQL test verifies rejection without inventory changes and successful cancellation afterward.
+- [x] Reject NUL characters and oversized normalized event codes before PostgreSQL persistence.
+- [x] Return structured, safe API errors. Three separate cases cover unmatched routes, request parser limits and redaction of unexpected credential field names because each has a different error path.
+- [x] Verify cancellation rollback against PostgreSQL. A direct legacy-style fixture forces seat restoration to fail. The case passed as written and confirms that booking status, historical prices and inventory remain intact.
+
+Boundary verification by Codex passed 88 tests across 14 suites in 20.82 seconds and type checking passed.
+
+### B14 — Essential readiness
+
+- [x] Reject invalid JWT configuration before listening without printing the key. The documented format is 64 hexadecimal characters generated from 32 random bytes.
+- [x] Drain HTTP before disconnecting Prisma. The startup integration test opens a PostgreSQL connection before signalling shutdown. Registration fixtures reuse and disconnect the application client.
+- [x] Allow only configured frontend origins. Set `CORS_ALLOWED_ORIGINS` in the backend environment with comma-separated origins and no trailing slash. HTTP is limited to loopback. Deployed origins use HTTPS. The test verifies local preflight, HTTPS origin handling, absence of CORS allow headers for an unlisted origin and preserved API authentication.
+
+Boundary verification by Codex passed 91 tests across 15 suites in 22.066 seconds. A separate coverage run with open-handle detection passed all 91 in 27.846 seconds and reported no open handles. Coverage was 90.13% statements, 79.32% branches, 98.27% functions and 90.02% lines. Type checking, Prisma schema validation and the production build passed.
+
+Before public deployment, configure HTTPS, exact deployed origins and a generated signing key, add authentication rate limiting and Helmet, and verify the target database migration and operator-only administrator bootstrap. Audit existing inventory for events where available seats plus confirmed tickets exceed the integer limit. The new guard prevents new violations through the API and does not repair legacy rows. No deployment was performed. Indexing, pagination and advanced concurrency scenarios remain deferred.
 
 ## 6. Cross-cutting requirements
 
 - [ ] Reuse consistent errors, HTTP statuses and runtime validation for bodies, queries and IDs; no secrets or stack traces.
 - [ ] Verify middleware is wired to every real protected route and admin route. Use a compact route access matrix or representative integration tests plus explicit route wiring review; do not repeat token parsing permutations.
 - [ ] Database uniqueness, foreign keys, nonnegative inventory, decimal precision and timezone-aware timestamps.
-- [ ] CORS for frontend; separate test/development databases, safe cleanup and connection lifecycle.
+- [x] Environment-based frontend CORS, isolated test/development databases, safe cleanup and graceful connection shutdown. Verify the actual deployed origin as part of deployment.
 
 ## 7. Final backend acceptance
 
 - [ ] All 11 endpoints and every explicit PDF business rule implemented; contract matches implementation.
 - [ ] Full regression and concurrency tests pass; typecheck, build, Prisma validation and fresh migration pass.
-- [ ] Generate test coverage report; review important gaps without chasing a percentage.
+- [x] Generate test coverage report and review important gaps without chasing a percentage. The dedicated 415 branch and some defensive route and database error paths remain outside the reduced test scope.
 - [ ] Environment and admin setup documented; no committed secrets; review architecture and unresolved test shutdown warnings.
 - [ ] Record deferred tests honestly for README/interview discussion.
 
