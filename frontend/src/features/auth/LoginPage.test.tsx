@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { server } from "../../test/server";
 
@@ -12,6 +12,14 @@ function LocationObserver() {
 }
 
 describe("Login page", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+  });
+
   it("renders an accessible email and password form when navigating to /login", async () => {
     const user = userEvent.setup();
     render(
@@ -86,10 +94,11 @@ describe("Login page", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("button", { name: /log out/i }),
+      await screen.findByRole("heading", { name: "Upcoming events" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
     expect(screen.getByText("sam@example.com")).toBeInTheDocument();
-    expect(screen.getByTestId("location-pathname")).toHaveTextContent("/");
+    expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
     expect(capturedBody).toEqual({
       email: "sam@example.com",
       password: "password123",
@@ -172,8 +181,9 @@ describe("Login page", () => {
 
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(
-      await screen.findByRole("button", { name: /log out/i }),
+      await screen.findByRole("heading", { name: "Upcoming events" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
     expect(screen.getByTestId("location-pathname")).toHaveTextContent(/^\/$/);
   });
 
@@ -218,7 +228,8 @@ describe("Login page", () => {
 
     releaseLogin();
     expect(
-      await screen.findByRole("button", { name: /log out/i }),
+      await screen.findByRole("heading", { name: "Upcoming events" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
   });
 });

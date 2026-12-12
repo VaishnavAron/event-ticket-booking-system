@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { server } from "../../test/server";
 
@@ -17,6 +17,14 @@ function LocationObserver() {
 }
 
 describe("Authentication routing", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("http://localhost:3000/api/events", () => {
+        return HttpResponse.json({ events: [] }, { status: 200 });
+      }),
+    );
+  });
+
   it("redirects an unauthenticated visitor on /my-bookings to /login and displays Sign in", () => {
     render(
       <MemoryRouter initialEntries={["/my-bookings"]}>

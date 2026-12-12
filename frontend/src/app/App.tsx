@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from "../features/auth/AuthContext";
 import { LoginPage } from "../features/auth/LoginPage";
 import { ProtectedRoute } from "../features/auth/ProtectedRoute";
 import { RegisterPage } from "../features/auth/RegisterPage";
+import { HomePage } from "../features/events/HomePage";
 
 function AppHeader() {
   const navigate = useNavigate();
@@ -58,14 +59,7 @@ export function App() {
         <AppHeader />
         <main className="mx-auto max-w-5xl px-4 py-8">
           <Routes>
-            <Route
-              path="/"
-              element={
-                <p className="text-sm text-neutral-600">
-                  EventManager frontend foundation ready.
-                </p>
-              }
-            />
+            <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route element={<ProtectedRoute />}>
