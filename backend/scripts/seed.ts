@@ -96,7 +96,7 @@ function istStart(startOfToday: number, daysFromNow: number, startTime: string):
 }
 
 // A future authorized runner can supply its verified Prisma client and database time.
-export async function seedDemoEvents(prisma: PrismaClient, now: Date) {
+export async function seedDemoEvents(prisma: Pick<PrismaClient, "event">, now: Date) {
   const indiaDate = new Date(now.getTime() + 330 * minute);
   const calendarDate = indiaDate.toISOString().slice(0, 10);
   const startOfToday = new Date(`${calendarDate}T00:00:00+05:30`).getTime();
