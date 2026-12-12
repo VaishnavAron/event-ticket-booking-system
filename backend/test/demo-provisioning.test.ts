@@ -64,3 +64,20 @@ test("provisions both demo roles and seeds events without overwriting them on re
     throw rollback;
   }, { timeout: 15_000 })).rejects.toBe(rollback);
 }, 18_000);
+
+test("rejects an incompatible existing account without promoting it or changing credentials", async () => {
+  const user = { email: `demo-user-${randomUUID()}@example.test`, password: randomUUID() };
+  const admin = { email: `demo-admin-${randomUUID()}@example.test`, password: randomUUID() };
+
+  await expect(prisma.$transaction(async (transaction) => {
+    const existing = await transaction.user.create({
+      data: { email: admin.email, role: "USER", passwordHash: await bcrypt.hash(admin.password, 4) },
+    });
+    // The operator runs both account checks and seeding in one transaction.
+    await expect(provisionDemo(transaction, user, admin, new Date()))
+      .rejects.toThrow("Existing demo ADMIN account has an incompatible role or password.");
+    expect(await transaction.user.findUnique({ where: { id: existing.id } })).toEqual(existing);
+    throw rollback;
+  }, { timeout: 15_000 })).rejects.toBe(rollback);
+  expect(await prisma.user.count({ where: { email: { in: [user.email, admin.email] } } })).toBe(0);
+}, 18_000);
