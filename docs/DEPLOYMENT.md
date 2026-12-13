@@ -1,6 +1,6 @@
 # Hosted demo deployment
 
-The project owner confirmed that Render and Vercel are deployed, Neon migrations and demo provisioning succeeded, GitHub Actions passed, and the live frontend reaches the backend. The hosted demo is public and shares one mutable database. Use fictional data and dedicated demo login passwords. Keep database URLs, role credentials and the JWT signing secret private.
+The project owner independently verified that commit `baa5634` went live on Render through the GitHub Actions deploy hook and confirmed that Vercel and the live application were working. GitHub records successful backend, frontend and deploy-hook jobs for that commit. Neon migrations and demo provisioning are complete. The hosted demo uses fictional data and dedicated demo logins in one shared database. [Verified CI/CD run](https://github.com/VaishnavAron/event-ticket-booking-system/actions/runs/49109716170)
 
 ## 1. Neon database and accounts
 
@@ -51,7 +51,13 @@ The command checks the direct Neon hostname, TLS, connected database, role and s
 | Private variables | `DATABASE_URL` with the pooled `neondb_owner` URL and `sslmode=verify-full`, and a unique `JWT_SECRET` of 64 hex characters generated from 32 random bytes |
 | Other variables | `NODE_ENV=production`, `CORS_ALLOWED_ORIGINS` with the exact HTTPS Vercel origin or comma-separated allowlist, `TRUST_PROXY_HOPS=0` initially |
 
-Keep automatic deployment disabled. Run migrations manually with the direct operator URL before the service starts. Render's separate pre-deploy command requires an eligible paid service, so this workflow works without it. Keep the direct URL and demo provisioning variables out of the Render runtime. Render Free may cold-start. Confirm current plan eligibility and quotas. [Render web services](https://render.com/docs/web-services) · [Render pre-deploy commands](https://render.com/docs/deploys) · [Render Free](https://render.com/docs/free)
+Apply pending migrations manually with the direct operator URL before pushing a release that requires them. Keep the direct URL and demo provisioning variables out of the Render runtime. Render Free may cold-start. [Render pre-deploy commands](https://render.com/docs/deploys#pre-deploy-command) · [Render Free](https://render.com/docs/free)
+
+### Configure the Render deploy hook
+
+1. In the Render backend service settings, set **Auto-Deploy** to **Off** before the first workflow-triggered release. Keep the linked branch on `main` and the root directory on `backend`.
+2. In Render, open **Settings → Deploy → Deploy Hook**. Copy the URL directly into **GitHub repository → Settings → Secrets and variables → Actions → New repository secret** named `RENDER_DEPLOY_HOOK_URL`. Keep the URL out of logs, source and conversations. [Render deploy hooks](https://render.com/docs/deploy-hooks)
+3. On a push to `main`, the workflow waits for the backend and frontend jobs, then sends the exact verified SHA as the hook's `ref` query parameter. The job reports whether Render started or queued a deployment. For each release, verify the same SHA is **Live** on Render's **Deploys** page and then check `GET /api/health`.
 
 Render forwards client information through its proxy chain. Only set `TRUST_PROXY_HOPS=1` after verifying every ingress path has one trusted hop and the edge replaces or safely appends the client address. If the topology differs, verify it before opening the demo and adjust the policy deliberately. With proxy trust off, requests behind a proxy may share an IP quota. Rate limits reset on restart and are independent per process, so use one service instance for this demo. [Render client IP guidance](https://render.com/articles/how-render-handles-ddos-attacks) · [Express proxy trust](https://expressjs.com/guide/behind-proxies/)
 
@@ -59,7 +65,7 @@ Render forwards client information through its proxy chain. Only set `TRUST_PROX
 
 Use a Vite project rooted at `frontend` with Node 24, install command `npm ci`, build command `npm run build`, and output `dist`. Set `VITE_API_BASE_URL` to the Render HTTPS origin without `/api`. Add the exact Vercel HTTPS origin to the backend CORS allowlist. The committed `frontend/vercel.json` supplies the SPA rewrite. [Vercel Vite setup](https://vercel.com/docs/frameworks/frontend/vite)
 
-The verification workflow runs independent backend and frontend jobs. The backend job migrates a disposable PostgreSQL service with local test-only credentials. The workflow contains no deployment jobs or cloud secrets. Run it on GitHub after repository authorization and before releasing. [GitHub Actions PostgreSQL services](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers)
+The verification workflow runs independent backend and frontend jobs. The backend job migrates a disposable PostgreSQL service with test-only credentials. The Render deploy job runs after both jobs succeed on pushes to `main` and reads the hook URL from the GitHub Actions secret. Pull requests and manual verification runs skip the deploy job. Vercel deploys independently. [GitHub Actions PostgreSQL services](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers)
 
 ## 4. Smoke checks for future releases
 
@@ -70,11 +76,13 @@ The verification workflow runs independent backend and frontend jobs. The backen
 
 ## 5. Backend liveness
 
-After B17 is deployed, `GET /api/health` can be used for a Render HTTP health check or a manual smoke check. It is public and returns HTTP `200` with `{"status":"ok"}`. The fixed response confirms the Express process can handle HTTP requests. Check Neon connectivity separately through a database-backed flow such as signing in and listing events. B17 verification was local.
+`GET /api/health` is public and returns HTTP `200` with `{"status":"ok"}`. It confirms HTTP liveness for Render health checks or manual smoke checks. Use sign-in or event listing to check database connectivity. The hosted health endpoint returned HTTP 200 during the earlier consolidation.
 
-## 6. Pending event description release
+<a id="6-pending-event-description-release"></a>
 
-After authorization, use the Neon SQL editor to confirm the intended branch, `tickets_demo`, `neondb_owner` and schema `public` using the identity query in section 1. From `backend/` in PowerShell 7, run the following before deploying the new Render build. Enter the direct operator URL with `sslmode=verify-full` at the masked prompt.
+## 6. Event description migration and backfill
+
+For future releases, use the Neon SQL editor to confirm the intended branch, `tickets_demo`, `neondb_owner` and schema `public` using the identity query in section 1. From `backend/` in PowerShell 7, run the following before deploying a build that requires a new migration. Enter the direct operator URL with `sslmode=verify-full` at the masked prompt.
 
 ```powershell
 try {
@@ -88,11 +96,18 @@ try {
 }
 ```
 
-Migration `20261213170034_add_event_description` adds a nullable text column without a default. Existing events start with a null description. The migration has been verified locally and is pending on Neon.
+Migration `20261213170034_add_event_description` adds a nullable text column without a default. Prisma migration status passed on local `tickets_dev` and hosted Neon `tickets_demo`, with all four migrations applied. For Neon, the direct hostname agreed across the ignored operator environment files, and certificate, database, role and schema checks passed before the migration.
 
-### Optional demo backfill
+| Database | Demo descriptions filled | Existing descriptions preserved | Event rows with all other fields preserved | Booking rows preserved | Repeat updates |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Local `tickets_dev` | 13 | 1 | 17 | 13 | 0 |
+| Hosted `tickets_demo` | 14 | 0 | 14 | 3 | 0 |
 
-Run this prepared SQL only after separate approval, after migration, and in the verified Neon SQL editor session. The statement fills missing descriptions for the 14 listed demo codes and returns the codes it changed. It preserves current descriptions, dates, inventory and bookings. A repeat changes zero rows while those descriptions remain populated. Null also represents a deliberate clearing, so exclude any known deliberately cleared codes from the list before a later run. Normal demo provisioning continues to skip existing event rows.
+The verified backfill compared event and booking snapshots before committing. All 14 known demo codes were present on both databases. Dates, prices, inventory and bookings matched the original snapshots. The project owner verified description rendering and the shared footer locally, then confirmed the live application after the CI/CD release of `baa5634`.
+
+### Backfill SQL for future approved use
+
+Run this statement only after approval, after migration and after verifying the intended database identity. It fills null descriptions for the listed codes and returns the codes it changed. A repeat changes zero rows while descriptions remain populated. Null also represents a deliberate clearing, so exclude any known deliberately cleared codes before a later run. Normal demo provisioning continues to skip existing event rows.
 
 ```sql
 UPDATE public."Event" AS event
