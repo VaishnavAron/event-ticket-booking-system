@@ -630,4 +630,52 @@ describe("Event detail and booking", () => {
       screen.getByRole("button", { name: /confirm booking/i }),
     ).toBeDisabled();
   });
+
+  it("F9.05 displays saved description as plain text under About this event", async () => {
+    const eventId = "66666666-6666-4666-8666-666666666666";
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "jwt-token-1",
+          user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: eventId,
+              eventCode: "DESC-2027",
+              name: "Storytelling Evening",
+              venue: "City Hall, Pune",
+              category: "theatre",
+              description: "Doors open at 6 pm.\n<b>Bring ID</b>",
+              startsAt: "2027-05-20T18:30:00.000Z",
+              ticketPrice: "500.00",
+              availableSeats: 20,
+            },
+          ],
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: /about this event/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Doors open at 6 pm\./i)).toBeInTheDocument();
+    expect(screen.getByText(/<b>Bring ID<\/b>/)).toBeInTheDocument();
+    expect(document.querySelector("b")).toBeNull();
+  });
 });
