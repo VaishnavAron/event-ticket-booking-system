@@ -3,6 +3,7 @@ import { Prisma } from "../generated/prisma/client";
 
 const postgresIntegerMax = 2_147_483_647;
 const maxEventCodeBytes = 2048;
+const maxDescriptionCharacters = 2000;
 const withoutNullCharacter = z.string().refine((value) => !value.includes("\u0000"), {
   error: "Text cannot contain a NUL character.",
 });
@@ -23,6 +24,9 @@ export const createEventBody = z.strictObject({
   venue: eventText,
   category: eventText,
   description: z.string().trim().pipe(withoutNullCharacter)
+    .refine((value) => Array.from(value).length <= maxDescriptionCharacters, {
+      error: `Description must be at most ${maxDescriptionCharacters} characters.`,
+    })
     .transform((value) => value === "" ? null : value)
     .nullish(),
   startsAt: eventTimestamp,
