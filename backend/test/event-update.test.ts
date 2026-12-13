@@ -128,6 +128,25 @@ test("clears a description when the update explicitly sends null", async () => {
   expect(stored.description).toBeNull();
 });
 
+test("limits descriptions to 2000 Unicode code points", async () => {
+  const original = await addEvent();
+  const character = "\u{1F4A1}";
+  const description = character.repeat(2000);
+  const update = { ...editableFields, eventCode: original.eventCode };
+
+  await updateRequest(original.id).send({ ...update, description }).expect(200);
+  const rejected = await updateRequest(original.id)
+    .send({ ...update, description: description + character })
+    .expect(400);
+
+  expect(rejected.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([expect.objectContaining({ field: "description" })]),
+  });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.description).toBe(description);
+});
+
 test("rejects an update to another event's normalized code without changing the event", async () => {
   const original = await addEvent();
   const occupied = await addEvent();
