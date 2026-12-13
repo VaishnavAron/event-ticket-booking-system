@@ -147,6 +147,21 @@ test("limits descriptions to 2000 Unicode code points", async () => {
   expect(stored.description).toBe(description);
 });
 
+test("rejects tag-like markup in a plain-text description", async () => {
+  const original = await addEvent("Doors open at seven.");
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: original.eventCode, description: "<strong>Doors are open</strong>" })
+    .expect(400);
+
+  expect(response.body.error).toMatchObject({
+    code: "VALIDATION_ERROR",
+    details: expect.arrayContaining([expect.objectContaining({ field: "description" })]),
+  });
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.description).toBe(original.description);
+});
+
 test("rejects an update to another event's normalized code without changing the event", async () => {
   const original = await addEvent();
   const occupied = await addEvent();
