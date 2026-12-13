@@ -20,6 +20,7 @@ const freeEventInput = {
   availableSeats: 0,
 };
 const duplicateCode = `duplicate-event-${randomUUID()}`;
+const descriptionCode = `description-event-${randomUUID()}`;
 let adminToken: string;
 let testDatabaseVerified = false;
 
@@ -38,7 +39,7 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (testDatabaseVerified) {
-      const codes = [eventInput.eventCode, freeEventInput.eventCode, duplicateCode].flatMap((code) => [
+      const codes = [eventInput.eventCode, freeEventInput.eventCode, duplicateCode, descriptionCode].flatMap((code) => [
         code,
         code.toUpperCase(),
         `  ${code}  `,
@@ -108,6 +109,19 @@ test.each([
   });
   expect(stored.ticketPrice.toFixed(2)).toBe(input.ticketPrice);
   expect(response.body).toEqual({ event: { ...input, id: stored.id, eventCode, startsAt } });
+});
+
+test("creates an event with a persisted plain-text description", async () => {
+  const description = "A late jazz set led by local improvisers.\nDoors open at seven.";
+  const response = await request(app)
+    .post("/api/events")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({ ...eventInput, eventCode: descriptionCode, description: `  ${description}  ` })
+    .expect(201);
+
+  expect(response.body.event.description).toBe(description);
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: response.body.event.id } });
+  expect(stored).toMatchObject({ description });
 });
 
 test("rejects event text that cannot be stored safely in PostgreSQL", async () => {
