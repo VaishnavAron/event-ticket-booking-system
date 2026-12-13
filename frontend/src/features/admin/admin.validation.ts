@@ -3,6 +3,8 @@ import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 
 export const POSTGRES_INT_MAX = 2_147_483_647;
 const MAX_EVENT_CODE_BYTES = 2048;
+export const MAX_DESCRIPTION_CHARS = 2000;
+const MARKUP_TAG_PATTERN = /<(?:\/?[a-z][^<>]*|![^<>]*|\?[^<>]*)>/i;
 export const CUSTOM_CATEGORY_VALUE = "__custom__";
 export const OTHER_CITY_VALUE = "__other__";
 
@@ -60,6 +62,7 @@ export interface EventFormValues {
   name: string;
   venue: string;
   category: string;
+  description: string;
   startsAtLocal: string;
   ticketPrice: string;
   availableSeats: string;
@@ -71,6 +74,7 @@ export type EventFormFieldErrors = Partial<
     | "name"
     | "venue"
     | "category"
+    | "description"
     | "startsAt"
     | "ticketPrice"
     | "availableSeats",
@@ -222,6 +226,15 @@ function validateSharedEventFields(
     errors.category = "Category cannot contain a NUL character.";
   }
 
+  const trimmedDescription = values.description.trim();
+  if (trimmedDescription.includes("\u0000")) {
+    errors.description = "Description cannot contain a NUL character.";
+  } else if (Array.from(trimmedDescription).length > MAX_DESCRIPTION_CHARS) {
+    errors.description = `Description must be at most ${MAX_DESCRIPTION_CHARS} characters.`;
+  } else if (MARKUP_TAG_PATTERN.test(trimmedDescription)) {
+    errors.description = "Description must be plain text.";
+  }
+
   const startsAtIso = localDateTimeToIso(values.startsAtLocal);
   if (!startsAtIso) {
     errors.startsAt = "Enter a valid start date and time.";
@@ -251,6 +264,7 @@ function validateSharedEventFields(
       name,
       venue,
       category,
+      description: trimmedDescription === "" ? null : trimmedDescription,
       startsAt: startsAtIso,
       ticketPrice: normalizedPrice,
     },

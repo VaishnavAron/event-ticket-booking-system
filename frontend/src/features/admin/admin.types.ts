@@ -5,6 +5,7 @@ export interface CreateEventPayload {
   name: string;
   venue: string;
   category: string;
+  description?: string | null;
   startsAt: string;
   ticketPrice: string;
   availableSeats: number;

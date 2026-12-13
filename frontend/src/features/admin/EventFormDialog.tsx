@@ -5,6 +5,7 @@ import type { EventItem } from "../events/events.types";
 import type { CreateEventPayload, UpdateEventPayload } from "./admin.types";
 import {
   CUSTOM_CATEGORY_VALUE,
+  MAX_DESCRIPTION_CHARS,
   OTHER_CITY_VALUE,
   combineVenueAndCity,
   isoToLocalDateTimeInput,
@@ -53,6 +54,7 @@ export function EventFormDialog({
         initialCategory.categorySelect === CUSTOM_CATEGORY_VALUE
           ? initialCategory.customCategory
           : initialCategory.categorySelect,
+      description: initialEvent?.description ?? "",
       startsAtLocal: initialEvent
         ? isoToLocalDateTimeInput(initialEvent.startsAt)
         : "",
@@ -397,6 +399,34 @@ export function EventFormDialog({
               )}
             </div>
           )}
+
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="admin-event-description"
+                className="block text-sm font-medium text-neutral-700"
+              >
+                Description (optional)
+              </label>
+              <span className="text-xs text-neutral-500">
+                {Array.from(values.description.trim()).length} /{" "}
+                {MAX_DESCRIPTION_CHARS}
+              </span>
+            </div>
+            <textarea
+              id="admin-event-description"
+              rows={3}
+              value={values.description}
+              onChange={(e) => updateField("description", e.target.value)}
+              placeholder="Plain-text details about the event..."
+              className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none"
+            />
+            {fieldErrors.description && (
+              <p className="mt-1 text-xs text-red-700">
+                {fieldErrors.description}
+              </p>
+            )}
+          </div>
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <button

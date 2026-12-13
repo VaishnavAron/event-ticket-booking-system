@@ -31,6 +31,7 @@ function mapApiFieldErrors(error: ApiError): EventFormFieldErrors {
       detail.field === "name" ||
       detail.field === "venue" ||
       detail.field === "category" ||
+      detail.field === "description" ||
       detail.field === "startsAt" ||
       detail.field === "ticketPrice" ||
       detail.field === "availableSeats"
