@@ -341,6 +341,23 @@ export function EventDetailPage() {
         </div>
       </section>
 
+      {event.description ? (
+        <section
+          aria-labelledby="about-event-heading"
+          className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs"
+        >
+          <h2
+            id="about-event-heading"
+            className="text-xl font-bold text-neutral-900"
+          >
+            About this event
+          </h2>
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-700">
+            {event.description}
+          </p>
+        </section>
+      ) : null}
+
       {isDialogOpen ? (
         <TicketQuantityDialog
           event={event}

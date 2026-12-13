@@ -1054,8 +1054,12 @@ describe("Admin Dashboard and Event Management", () => {
     await user.click(screen.getByRole("button", { name: /save event/i }));
 
     expect(await screen.findByText("Emoji Fest")).toBeInTheDocument();
-    expect(Array.from(String(createdBody?.description ?? "")).length).toBe(
-      2000,
-    );
+    expect(
+      Array.from(
+        String(
+          (createdBody as Record<string, unknown> | null)?.description ?? "",
+        ),
+      ).length,
+    ).toBe(2000);
   });
 });
