@@ -71,6 +71,7 @@ Each authentication endpoint allows 20 requests per IP over 15 minutes, with ind
   "name": "Jazz Evening",
   "venue": "City Hall, Pune",
   "category": "concert",
+  "description": "A trio plays original jazz arrangements in the City Hall courtyard.",
   "startsAt": "2027-02-20T13:30:00.000Z",
   "ticketPrice": "750.00",
   "availableSeats": 45
@@ -81,18 +82,23 @@ Each authentication endpoint allows 20 requests per IP over 15 minutes, with ind
 | --- | --- |
 | `eventCode` | Required string. Trimmed and uppercased before the uniqueness check. It must be nonempty, have no NUL character, and be at most 2,048 UTF-8 bytes after normalization. For example, `" jazz-2027 "` becomes `"JAZZ-2027"`. |
 | `name`, `venue`, `category` | Required strings. Trimmed and nonempty. NUL characters are rejected. Category is free text, with no enum. City may be part of `venue`. |
+| `description` | Optional string or JSON `null`. Trimmed before validation, with a maximum of 2,000 Unicode code points. Blank or whitespace-only strings become `null`. Internal whitespace and line breaks are preserved. Markup resembling HTML tags, comments or declarations, NUL characters and non-string values other than `null` are rejected. |
 | `startsAt` | Required timezone-aware timestamp. Event writes allow past timestamps. Upcoming list and search exclude started events. |
 | `ticketPrice` | Required two-decimal string as described above. Free events use `"0.00"`. |
 | `availableSeats` | Required on create only. Whole JSON number from 0 to 2,147,483,647. Zero represents sold out. |
 
-For create, submit the event example without `id`. For update, submit all six editable fields from that example, omitting both `id` and `availableSeats`. A partial update, a submitted `id`, a blank trimmed name, and an inventory field on update are invalid.
+For create, submit the event example without `id`. Omitting `description` creates an event with `description: null`. For update, submit the six required editable fields, omitting both `id` and `availableSeats`. Omit `description` to preserve its stored value. Send `"description": null` or `"description": "   "` to clear it. A partial update, a submitted `id`, a blank trimmed name, and an inventory field on update are invalid.
+
+For example, `"description": "  Doors open at 6 pm.  "` is stored as `"Doors open at 6 pm."`. Values such as `42`, `"<strong>Doors open</strong>"` and a trimmed string of 2,001 characters return `400 VALIDATION_ERROR` with the field `description`.
+
+Full event resources include `description` as a string or `null`, including those returned by create, update, list, search and add-seats. Render it as text. Search filters and booking event summaries retain their existing fields.
 
 | Endpoint | Access and input | Success | Endpoint-specific errors |
 | --- | --- | --- | --- |
-| `POST /api/events` | Admin. All seven write fields required. | `201 {"event":{...}}` with the new event. | `400 VALIDATION_ERROR`, `409 EVENT_CODE_EXISTS` for a duplicate normalized code. |
+| `POST /api/events` | Admin. Seven fields required, with optional `description`. | `201 {"event":{...}}` with the new event. | `400 VALIDATION_ERROR`, `409 EVENT_CODE_EXISTS` for a duplicate normalized code. |
 | `GET /api/events` | Authenticated. Send no query or body. | `200 {"events":[...]}` with upcoming events, including sold-out events, ordered by ascending start time. | Common auth and server errors. |
 | `GET /api/events/search` | Authenticated. Optional filters below. Send no body. | `200 {"events":[...]}` with matching upcoming events in ascending start-time order. An empty match returns `{"events":[]}`. | `400 VALIDATION_ERROR` for invalid filters or reversed ranges. |
-| `PUT /api/events/:id` | Admin. Event UUID and all six editable fields required. | `200 {"event":{...}}` with the updated event. ID and inventory are preserved. | `400 VALIDATION_ERROR`, `404 NOT_FOUND`, `409 EVENT_CODE_EXISTS` for a code belonging to a different event. |
+| `PUT /api/events/:id` | Admin. Event UUID and six required editable fields, with optional `description`. | `200 {"event":{...}}` with the updated event. ID and inventory are preserved. | `400 VALIDATION_ERROR`, `404 NOT_FOUND`, `409 EVENT_CODE_EXISTS` for a code belonging to a different event. |
 | `DELETE /api/events/:id` | Admin. Event UUID required. Send no body. | `204` with no body. | `400 VALIDATION_ERROR` for an invalid UUID, `404 NOT_FOUND`, `409 EVENT_HAS_BOOKINGS` for any booking history, including cancelled bookings. |
 
 ### Search filters

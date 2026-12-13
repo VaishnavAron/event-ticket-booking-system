@@ -71,3 +71,49 @@ The verification workflow runs independent backend and frontend jobs. The backen
 ## 5. Backend liveness
 
 After B17 is deployed, `GET /api/health` can be used for a Render HTTP health check or a manual smoke check. It is public and returns HTTP `200` with `{"status":"ok"}`. The fixed response confirms the Express process can handle HTTP requests. Check Neon connectivity separately through a database-backed flow such as signing in and listing events. B17 verification was local.
+
+## 6. Pending event description release
+
+After authorization, use the Neon SQL editor to confirm the intended branch, `tickets_demo`, `neondb_owner` and schema `public` using the identity query in section 1. From `backend/` in PowerShell 7, run the following before deploying the new Render build. Enter the direct operator URL with `sslmode=verify-full` at the masked prompt.
+
+```powershell
+try {
+    $env:DATABASE_URL = Read-Host "Direct Neon DATABASE_URL for tickets_demo" -MaskInput
+    npm run db:migrate:deploy
+    if ($LASTEXITCODE -ne 0) { throw "Prisma migrate deploy failed." }
+    npm exec -- prisma migrate status
+    if ($LASTEXITCODE -ne 0) { throw "Prisma migrate status failed." }
+} finally {
+    Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+}
+```
+
+Migration `20261213170034_add_event_description` adds a nullable text column without a default. Existing events start with a null description. The migration has been verified locally and is pending on Neon.
+
+### Optional demo backfill
+
+Run this prepared SQL only after separate approval, after migration, and in the verified Neon SQL editor session. The statement fills missing descriptions for the 14 listed demo codes and returns the codes it changed. It preserves current descriptions, dates, inventory and bookings. A repeat changes zero rows while those descriptions remain populated. Null also represents a deliberate clearing, so exclude any known deliberately cleared codes from the list before a later run. Normal demo provisioning continues to skip existing event rows.
+
+```sql
+UPDATE public."Event" AS event
+SET "description" = demo.description
+FROM (VALUES
+    ('DEMO-BLR-01', 'See what local makers built this month, from a hand-cranked radio to a tool that maps Bengaluru’s night buses.'),
+    ('DEMO-MUM-01', 'A brass quartet and a percussion trio trade sets as the harbour lights come on.'),
+    ('DEMO-PUN-01', 'A touring theatre troupe gets stranded in a hill town and stages a play to earn its way home.'),
+    ('DEMO-DEL-01', 'Cheer on neighbourhood five-a-side teams as they play short matches for the community cup.'),
+    ('DEMO-HYD-01', 'An electronic duo builds a live set from field recordings, analogue synths and a borrowed drum machine.'),
+    ('DEMO-CHE-01', 'Two siblings build a paper lighthouse and find that its beam reaches somewhere unexpected.'),
+    ('DEMO-KOL-01', 'Bring a memory of your street and turn it into a short audio story with a local radio producer.'),
+    ('DEMO-AHM-01', 'Watch club runners race the baton along a riverside course, with junior heats before the finals.'),
+    ('DEMO-MUM-02', 'Spend the afternoon on a rooftop listening to acoustic folk sets and new songs by Mumbai writers.'),
+    ('DEMO-BLR-02', 'A clockmaker’s late-night visitor asks for one impossible repair in this small-cast mystery.'),
+    ('DEMO-DEL-02', 'Compare ideas for safer crossings and shaded bus stops with planners and neighbourhood groups.'),
+    ('DEMO-PUN-02', 'Club cyclists tackle the final hill circuit while spectators follow the race from marked viewing points.'),
+    ('DEMO-CHE-02', 'Three Chennai bands share a stage for an evening of guitar, hand percussion and stripped-back vocals.'),
+    ('DEMO-HYD-02', 'Watch short films from independent crews and stay for a conversation about making them on a small budget.')
+) AS demo(event_code, description)
+WHERE event."eventCode" = demo.event_code
+  AND event."description" IS NULL
+RETURNING event."eventCode";
+```

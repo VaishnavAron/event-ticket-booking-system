@@ -363,6 +363,15 @@ RED (`b83db07`): the focused Supertest case expected HTTP 200 and received 404. 
 
 The project owner confirmed the existing Render and Vercel deployments, Neon integration and demo provisioning, passing GitHub Actions, and live frontend-to-backend connectivity. The B17 endpoint was verified locally and awaits deployment.
 
+### Optional event descriptions
+
+- [x] Add a nullable text column with additive migration `20261213170034_add_event_description`. Applied to local Docker `tickets_test` and `tickets_dev`.
+- [x] Accept and return descriptions on full event resources. Verified creation, replacement, omission on older update payloads, blank and explicit null clearing, the 2,000-code-point boundary and rejection of tag-like markup.
+- [x] Describe all 14 fictional demo events. Verified provisioning and preservation of existing event data on rerun against isolated PostgreSQL.
+- [x] Document the [frontend API contract](API_CONTRACT.md#event-resource-and-write-fields) and [hosted migration and optional backfill](DEPLOYMENT.md#6-pending-event-description-release). Neon migration, backfill and deployment are pending authorization.
+
+**Local verification by Codex.** The coverage run passed 108 tests across 17 suites in 40.606 s. Coverage was 89.51% statements, 76.78% branches, 98.41% functions and 89.40% lines. No open handles were reported. Type checking, Prisma validation and the production build passed in sequence after coverage.
+
 ## 6. Cross-cutting requirements
 
 - [x] Verify consistent error envelopes, body/query/ID validation and sanitized failures for the reviewed paths.
