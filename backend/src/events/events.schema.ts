@@ -27,6 +27,9 @@ export const createEventBody = z.strictObject({
     .refine((value) => Array.from(value).length <= maxDescriptionCharacters, {
       error: `Description must be at most ${maxDescriptionCharacters} characters.`,
     })
+    .refine((value) => !/<(?:\/?[a-z][^<>]*|![^<>]*|\?[^<>]*)>/i.test(value), {
+      error: "Description must be plain text.",
+    })
     .transform((value) => value === "" ? null : value)
     .nullish(),
   startsAt: eventTimestamp,
