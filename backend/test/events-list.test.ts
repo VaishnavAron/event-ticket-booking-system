@@ -63,6 +63,7 @@ test("lists upcoming events with their public fields, including sold-out events"
     name: event.name,
     venue: event.venue,
     category: event.category,
+    description: null,
     startsAt: event.startsAt.toISOString(),
     ticketPrice: "12.30",
     availableSeats: event.availableSeats,

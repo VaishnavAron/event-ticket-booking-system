@@ -33,6 +33,7 @@ model Event {
   name           String
   venue          String
   category       String
+  description    String?
   startsAt       DateTime @db.Timestamptz(3)
   ticketPrice    Decimal  @db.Decimal(18, 2)
   availableSeats Int

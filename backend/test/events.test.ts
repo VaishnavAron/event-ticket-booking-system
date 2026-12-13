@@ -108,7 +108,7 @@ test.each([
     availableSeats: input.availableSeats,
   });
   expect(stored.ticketPrice.toFixed(2)).toBe(input.ticketPrice);
-  expect(response.body).toEqual({ event: { ...input, id: stored.id, eventCode, startsAt } });
+  expect(response.body).toEqual({ event: { ...input, id: stored.id, eventCode, startsAt, description: null } });
 });
 
 test("creates an event with a persisted plain-text description", async () => {

@@ -68,6 +68,7 @@ test("updates editable fields while retaining the event ID, code and inventory",
     id: original.id,
     eventCode: original.eventCode,
     startsAt: "2027-06-01T14:00:00.000Z",
+    description: null,
     availableSeats: original.availableSeats,
   };
   expect(response.body).toEqual({ event: expected });
