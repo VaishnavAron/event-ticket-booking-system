@@ -848,4 +848,131 @@ describe("Admin Dashboard and Event Management", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("F9.01 creates, validates, edits, and clears optional event descriptions", async () => {
+    let createdBody: Record<string, unknown> | null = null;
+    let updatedBody: Record<string, unknown> | null = null;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              description: "Acoustic trio in the courtyard.",
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+          ],
+        }),
+      ),
+      http.post("http://localhost:3000/api/events", async ({ request }) => {
+        createdBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            event: {
+              id: "evt-2",
+              eventCode: "POETRY-2027",
+              name: "Poetry Night",
+              venue: "Studio 4, Mumbai",
+              category: "theatre",
+              description: "Doors open at 6 pm.\nLive readings.",
+              startsAt: "2027-07-10T13:30:00.000Z",
+              ticketPrice: "350.00",
+              availableSeats: 60,
+            },
+          },
+          { status: 201 },
+        );
+      }),
+      http.put(
+        "http://localhost:3000/api/events/evt-1",
+        async ({ request }) => {
+          updatedBody = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({
+            event: {
+              id: "evt-1",
+              eventCode: "JAZZ-2027",
+              name: "Jazz Evening",
+              venue: "City Hall, Pune",
+              category: "concert",
+              description: null,
+              startsAt: "2027-02-20T13:30:00.000Z",
+              ticketPrice: "750.00",
+              availableSeats: 45,
+            },
+          });
+        },
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /create event/i }),
+    );
+    await user.type(screen.getByLabelText(/event code/i), "POETRY-2027");
+    await user.type(screen.getByLabelText(/event name/i), "Poetry Night");
+    await user.type(screen.getByLabelText(/venue/i), "Studio 4");
+    await user.selectOptions(screen.getByLabelText(/^city$/i), "Mumbai");
+    await user.selectOptions(screen.getByLabelText(/^category$/i), "theatre");
+    await user.type(screen.getByLabelText(/starts at/i), "2027-07-10T19:00");
+    await user.type(screen.getByLabelText(/ticket price/i), "350");
+    await user.type(screen.getByLabelText(/available seats/i), "60");
+
+    const descInput = screen.getByLabelText(/description/i);
+    await user.type(descInput, "<b>Bold</b>");
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+    expect(
+      await screen.findByText(/description must be plain text/i),
+    ).toBeInTheDocument();
+    expect(createdBody).toBeNull();
+
+    await user.clear(descInput);
+    await user.type(descInput, "  Doors open at 6 pm.\nLive readings.  ");
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+    expect(await screen.findByText("Poetry Night")).toBeInTheDocument();
+    expect(createdBody).toMatchObject({
+      description: "Doors open at 6 pm.\nLive readings.",
+    });
+
+    const editButtons = screen.getAllByRole("button", { name: /^edit$/i });
+    await user.click(editButtons[0]);
+    const editDescInput = screen.getByLabelText(/description/i);
+    expect(editDescInput).toHaveValue("Acoustic trio in the courtyard.");
+    await user.clear(editDescInput);
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    await waitFor(() => {
+      expect(updatedBody).not.toBeNull();
+    });
+    expect(updatedBody).toMatchObject({
+      description: null,
+    });
+  });
 });
