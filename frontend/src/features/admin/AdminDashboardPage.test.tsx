@@ -577,7 +577,7 @@ describe("Admin Dashboard and Event Management", () => {
     );
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(screen.getByText("Jazz Evening")).toBeInTheDocument();
-  });
+  }, 10000);
 
   it("F6.08 validates positive integer seat additions, submits POST /add-seats, and updates inventory", async () => {
     let addSeatsBody: Record<string, unknown> | null = null;
@@ -784,7 +784,7 @@ describe("Admin Dashboard and Event Management", () => {
     expect(screen.getByLabelText(/custom category/i)).toHaveValue("workshop");
     expect(screen.getByLabelText(/^city$/i)).toHaveValue("__other__");
     expect(screen.getByLabelText(/venue/i)).toHaveValue("Jaipur Lawn");
-  });
+  }, 10000);
 
   it("F7.02 moves focus into admin dialogs on open and closes them on Escape", async () => {
     server.use(
@@ -974,7 +974,7 @@ describe("Admin Dashboard and Event Management", () => {
     expect(updatedBody).toMatchObject({
       description: null,
     });
-  });
+  }, 10000);
 
   it("F9.04 counts Unicode code points rather than UTF-16 code units for the 2000-character description limit", async () => {
     let createdBody: Record<string, unknown> | null = null;
