@@ -678,4 +678,52 @@ describe("Event detail and booking", () => {
     expect(screen.getByText(/<b>Bring ID<\/b>/)).toBeInTheDocument();
     expect(document.querySelector("b")).toBeNull();
   });
+
+  it("F9.06 omits About this event when an event has no description", async () => {
+    const eventId = "77777777-7777-4777-8777-777777777777";
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "jwt-token-1",
+          user: { id: "usr_1", email: "sam@example.com", role: "USER" },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({
+          events: [
+            {
+              id: eventId,
+              eventCode: "NODESC-2027",
+              name: "Minimal Event",
+              venue: "City Hall, Pune",
+              category: "concert",
+              description: null,
+              startsAt: "2027-05-20T18:30:00.000Z",
+              ticketPrice: "500.00",
+              availableSeats: 20,
+            },
+          ],
+        }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "sam@example.com");
+    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Minimal Event" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /about this event/i }),
+    ).not.toBeInTheDocument();
+  });
 });
