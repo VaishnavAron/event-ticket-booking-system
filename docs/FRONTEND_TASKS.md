@@ -196,6 +196,13 @@ Verification: 61 tests passed across 10 files (26.98s); typecheck passed; produc
 
 Security trade-off: Storing the JWT and user profile in `sessionStorage` scopes persistence to the current browser tab (automatically cleared when the tab closes and not shared across tabs or persisted like `localStorage`), while still exposing the token to JavaScript execution in that origin if an XSS vulnerability existed. Backend APIs remain the authoritative source of authentication and authorization.
 
+### F9 — Event descriptions and shared footer
+- [x] F9.01–F9.04 — Add optional `description` textarea to `EventFormDialog`, validate plain text / NUL / 2,000 Unicode code points, trim on create, prepopulate on edit, and clear with `null`.
+- [x] F9.05–F9.06 — Render saved `description` as plain text under `About this event` on `EventDetailPage` and omit the section gracefully when `description` is `null`.
+- [x] F9.07 — Add minimal responsive shared `Footer` component with EventManager branding, functional navigation links, and copyright text while preserving the mobile sticky booking CTA.
+
+Verification: `npm run test:coverage` passed 66 tests across 10 files in 45.12s (87.52% statements, 82.24% branches, 91.89% functions, 87.35% lines); `npm run typecheck` passed; `npm run build` succeeded in 1.17s. Live backend CRUD (`create`, `edit`, `clear`, `delete` `204`) and live browser verification (`1440x900` desktop and `375x812` mobile) passed with zero console errors and no horizontal overflow.
+
 ## 7. Git and AI handoff
 Follow latest root AGENTS.md; do not overwrite it. Antigravity may stage and commit only within an explicitly authorized feature. Before any commit, ensure Codex is paused and the index contains only intended files; do not unstage or alter someone else's work. Record starting HEAD and inspect staged diff. No reset, amend, rebase, stash, branch switch, force push, destructive cleanup or push without explicit approval. Use actual paths, not git add . or git add -A. Preserve all history. Use descriptive messages and actual verification results, never invented hashes or claims of manual execution.
 
