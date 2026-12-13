@@ -36,7 +36,7 @@ afterAll(async () => {
   }
 });
 
-async function addEvent() {
+async function addEvent(description: string | null = null) {
   const id = randomUUID();
   fixtureIds.push(id);
   return prisma.event.create({
@@ -46,6 +46,7 @@ async function addEvent() {
       name: "Original show",
       venue: "Original hall",
       category: "concert",
+      description,
       startsAt: new Date("2027-05-01T13:00:00.000Z"),
       ticketPrice: "700.00",
       availableSeats: 23,
@@ -76,6 +77,19 @@ test("updates editable fields while retaining the event ID, code and inventory",
   const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
   expect({ ...stored, startsAt: stored.startsAt.toISOString(), ticketPrice: stored.ticketPrice.toFixed(2) })
     .toEqual(expected);
+});
+
+test("replaces an existing event description in the response and database", async () => {
+  const original = await addEvent("An early rehearsal.");
+  const description = "The full ensemble performs in the courtyard.";
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: original.eventCode, description })
+    .expect(200);
+
+  expect(response.body.event.description).toBe(description);
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.description).toBe(description);
 });
 
 test("rejects an update to another event's normalized code without changing the event", async () => {
