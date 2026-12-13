@@ -46,6 +46,9 @@ test("provisions both demo roles and seeds events without overwriting them on re
   await expect(prisma.$transaction(async (transaction) => {
     await expect(provisionDemo(transaction, user, admin, now))
       .resolves.toEqual({ accountsCreated: 2, eventsInserted: 14 });
+    await expect(transaction.event.count({
+      where: { eventCode: { startsWith: "DEMO-" }, description: { not: null } },
+    })).resolves.toBe(14);
     const storedUser = await transaction.user.findUniqueOrThrow({ where: { email: user.email } });
     const storedAdmin = await transaction.user.findUniqueOrThrow({ where: { email: admin.email } });
     expect(storedUser.role).toBe("USER");
