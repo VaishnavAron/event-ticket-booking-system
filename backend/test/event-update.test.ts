@@ -116,6 +116,18 @@ test("clears an event description when the update sends only whitespace", async 
   expect(stored.description).toBeNull();
 });
 
+test("clears a description when the update explicitly sends null", async () => {
+  const original = await addEvent("An early rehearsal.");
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: original.eventCode, description: null })
+    .expect(200);
+
+  expect(response.body.event.description).toBeNull();
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.description).toBeNull();
+});
+
 test("rejects an update to another event's normalized code without changing the event", async () => {
   const original = await addEvent();
   const occupied = await addEvent();
