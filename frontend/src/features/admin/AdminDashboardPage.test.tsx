@@ -975,4 +975,87 @@ describe("Admin Dashboard and Event Management", () => {
       description: null,
     });
   });
+
+  it("F9.04 counts Unicode code points rather than UTF-16 code units for the 2000-character description limit", async () => {
+    let createdBody: Record<string, unknown> | null = null;
+
+    server.use(
+      http.post("http://localhost:3000/api/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "admin-jwt",
+          user: {
+            id: "admin-1",
+            email: "admin@example.com",
+            role: "ADMIN",
+          },
+        }),
+      ),
+      http.get("http://localhost:3000/api/events", () =>
+        HttpResponse.json({ events: [] }),
+      ),
+      http.post("http://localhost:3000/api/events", async ({ request }) => {
+        createdBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(
+          {
+            event: {
+              id: "evt-emoji",
+              eventCode: "EMOJI-2027",
+              name: "Emoji Fest",
+              venue: "City Hall, Pune",
+              category: "concert",
+              description: createdBody.description,
+              startsAt: "2027-07-10T13:30:00.000Z",
+              ticketPrice: "100.00",
+              availableSeats: 25,
+            },
+          },
+          { status: 201 },
+        );
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), "admin@example.com");
+    await user.type(screen.getByLabelText(/password/i), "AdminPass123!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("link", { name: /^admin$/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /create event/i }),
+    );
+
+    await user.type(screen.getByLabelText(/event code/i), "EMOJI-2027");
+    await user.type(screen.getByLabelText(/event name/i), "Emoji Fest");
+    await user.type(screen.getByLabelText(/venue/i), "City Hall");
+    await user.selectOptions(screen.getByLabelText(/^city$/i), "Pune");
+    await user.selectOptions(screen.getByLabelText(/^category$/i), "concert");
+    await user.type(screen.getByLabelText(/starts at/i), "2027-07-10T19:00");
+    await user.type(screen.getByLabelText(/ticket price/i), "100");
+    await user.type(screen.getByLabelText(/available seats/i), "25");
+
+    const descInput = screen.getByLabelText(/description/i);
+    await user.click(descInput);
+    await user.paste("🎵".repeat(2001));
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    expect(
+      await screen.findByText(/description must be at most 2000 characters/i),
+    ).toBeInTheDocument();
+    expect(createdBody).toBeNull();
+
+    await user.clear(descInput);
+    await user.click(descInput);
+    await user.paste("🎵".repeat(2000));
+    await user.click(screen.getByRole("button", { name: /save event/i }));
+
+    expect(await screen.findByText("Emoji Fest")).toBeInTheDocument();
+    expect(Array.from(String(createdBody?.description ?? "")).length).toBe(
+      2000,
+    );
+  });
 });
