@@ -104,6 +104,18 @@ test("preserves an existing description when an older update omits it", async ()
   expect(stored.description).toBe(original.description);
 });
 
+test("clears an event description when the update sends only whitespace", async () => {
+  const original = await addEvent("An early rehearsal.");
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: original.eventCode, description: " \n\t " })
+    .expect(200);
+
+  expect(response.body.event.description).toBeNull();
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.description).toBeNull();
+});
+
 test("rejects an update to another event's normalized code without changing the event", async () => {
   const original = await addEvent();
   const occupied = await addEvent();
