@@ -92,6 +92,18 @@ test("replaces an existing event description in the response and database", asyn
   expect(stored.description).toBe(description);
 });
 
+test("preserves an existing description when an older update omits it", async () => {
+  const original = await addEvent("Doors open half an hour before the show.");
+
+  const response = await updateRequest(original.id)
+    .send({ ...editableFields, eventCode: original.eventCode })
+    .expect(200);
+
+  expect(response.body.event.description).toBe(original.description);
+  const stored = await prisma.event.findUniqueOrThrow({ where: { id: original.id } });
+  expect(stored.description).toBe(original.description);
+});
+
 test("rejects an update to another event's normalized code without changing the event", async () => {
   const original = await addEvent();
   const occupied = await addEvent();
