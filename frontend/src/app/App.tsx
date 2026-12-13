@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { Footer } from "../components/layout/Footer";
 import { Navbar } from "../components/layout/Navbar";
 import { AdminDashboardPage } from "../features/admin/AdminDashboardPage";
 import { AdminRoute } from "../features/auth/AdminRoute";
@@ -35,9 +36,7 @@ export function App() {
             />
           </Routes>
         </main>
-        <footer className="border-t border-neutral-200 bg-white px-4 py-4 text-center text-xs text-neutral-500">
-          Live event discovery &amp; ticket booking
-        </footer>
+        <Footer />
       </div>
     </AuthProvider>
   );

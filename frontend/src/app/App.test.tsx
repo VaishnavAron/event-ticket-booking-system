@@ -23,16 +23,16 @@ describe("App foundation", () => {
 
     const footer = screen.getByRole("contentinfo");
     expect(
-      within(footer).getByRole("link", { name: /browse events/i }),
+      within(footer).getByRole("link", { name: /discover events/i }),
     ).toHaveAttribute("href", "/");
     expect(
-      within(footer).getByRole("link", { name: /manage bookings/i }),
+      within(footer).getByRole("link", { name: /booking history/i }),
     ).toHaveAttribute("href", "/my-bookings");
     expect(
-      within(footer).getByRole("link", { name: /account sign in/i }),
+      within(footer).getByRole("link", { name: /member login/i }),
     ).toHaveAttribute("href", "/login");
     expect(
-      within(footer).getByRole("link", { name: /create account/i }),
+      within(footer).getByRole("link", { name: /new registration/i }),
     ).toHaveAttribute("href", "/register");
     expect(within(footer).getByText(/© 2026 EventManager/i)).toBeInTheDocument();
   });
