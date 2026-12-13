@@ -24,7 +24,7 @@ export const createEventBody = z.strictObject({
   category: eventText,
   description: z.string().trim().pipe(withoutNullCharacter)
     .transform((value) => value === "" ? null : value)
-    .optional(),
+    .nullish(),
   startsAt: eventTimestamp,
   ticketPrice: eventPrice,
   availableSeats: z.number().int().nonnegative().max(postgresIntegerMax),
